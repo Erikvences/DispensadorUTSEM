@@ -3,6 +3,7 @@ package com.utsem.app.service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -42,11 +43,11 @@ public class SesionQRService {
 
     public SesionResponse generarSesion(GenerarSesionRequest request) {
 
-        Optional<SesionQR> existente =
-                repository.findByClvUsuarioAndEstado(
-                        request.getClvUsuario(),
-                        "ACTIVA"
-                );
+    	Optional<SesionQR> existente =
+    	        repository.findByClvUsuarioAndEstadoIn(
+    	                request.getClvUsuario(),
+    	                List.of("ACTIVA", "EN_PROCESO")
+    	        );
 
         if (existente.isPresent()) {
 
@@ -106,11 +107,11 @@ public class SesionQRService {
     
     public SesionResponse obtenerSesionActiva(String clvUsuario){
 
-        Optional<SesionQR> sesion =
-                repository.findByClvUsuarioAndEstado(
-                        clvUsuario,
-                        "ACTIVA"
-                );
+    	Optional<SesionQR> sesion =
+    	        repository.findByClvUsuarioAndEstadoIn(
+    	                clvUsuario,
+    	                List.of("ACTIVA", "EN_PROCESO")
+    	        );
 
         if(sesion.isEmpty()){
 
@@ -176,6 +177,9 @@ public class SesionQRService {
             response.setMensaje("El QR ha expirado.");
             return response;
         }
+        
+        actual.setEstado("EN_PROCESO");
+        repository.save(actual);
 
         response.setSuccess(true);
         response.setMensaje("QR válido. Coloque su botella.");
@@ -230,29 +234,17 @@ public class SesionQRService {
 
         SesionQR actual = sesion.get();
 
-        if (!actual.getEstado().equals("ACTIVA")) {
+        if (!actual.getEstado().equals("EN_PROCESO")) {
 
             response.setSuccess(false);
-            response.setMensaje("La sesion QR no esta activa.");
+            response.setMensaje("La sesion no esta en proceso.");
             response.setEstadoSesion(actual.getEstado());
 
             return response;
 
         }
 
-        if (actual.getFechaExpiracion().isBefore(LocalDateTime.now())) {
-
-            actual.setEstado("EXPIRADA");
-            repository.save(actual);
-
-            response.setSuccess(false);
-            response.setMensaje("La sesion QR esta expirada.");
-            response.setEstadoSesion(actual.getEstado());
-
-            return response;
-
-        }
-
+        
         Optional<Dispensador> dispensadorOpt =
                 dispensadorRepository.findById(actual.getClvDispensador());
 

@@ -9,7 +9,10 @@ import com.utsem.app.model.SesionQR;
 
 public interface SesionQRRepository extends JpaRepository<SesionQR, String> {
 
-    Optional<SesionQR> findByClvUsuarioAndEstado(String clvUsuario, String estado);
+	Optional<SesionQR> findByClvUsuarioAndEstadoIn(
+	        String clvUsuario,
+	        List<String> estados
+	);
 
     Optional<SesionQR> findByTokenQR(String tokenQR);
     
