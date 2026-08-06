@@ -4,6 +4,7 @@ import SearchBar from "../../components/admin/SearchBar";
 import UsuarioCard from "../../components/admin/UsuarioCard";
 import UsuarioModal from "../../components/admin/UsuarioModal";
 import BottomNavAdmin from "../../components/admin/BottomNavAdmin";
+import SideMenuAdmin from "../../components/admin/SideMenuAdmin";
 
 import usuarioService from "../../services/usuarioService";
 
@@ -18,6 +19,8 @@ function Usuarios() {
     const [modalAbierto, setModalAbierto] = useState(false);
 
     const [usuarioEditar, setUsuarioEditar] = useState(null);
+
+    const [menuOpen, setMenuOpen] = useState(false);
 
     useEffect(() => {
 
@@ -145,6 +148,11 @@ await usuarioService.registrar(request);
 
         <div className="min-h-screen bg-slate-50 pb-24">
 
+            <SideMenuAdmin
+                open={menuOpen}
+                onClose={() => setMenuOpen(false)}
+            />
+
             <div className="p-5">
 
                 <h1 className="text-3xl font-bold mb-6">
@@ -249,7 +257,7 @@ await usuarioService.registrar(request);
 
             />
 
-            <BottomNavAdmin/>
+            <BottomNavAdmin onMenuClick={() => setMenuOpen(true)} />
 
         </div>
 

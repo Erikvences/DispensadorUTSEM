@@ -1,4 +1,4 @@
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
     House,
     Users,
@@ -7,10 +7,10 @@ import {
     BarChart3,
     Settings,
     LogOut,
-    X
+    X,
+    Clock,
+    UserCircle2
 } from "lucide-react";
-
-import { useNavigate } from "react-router-dom";
 
 function SideMenuAdmin({ open, onClose }) {
     const location = useLocation();
@@ -23,7 +23,17 @@ function SideMenuAdmin({ open, onClose }) {
 
         localStorage.clear();
 
+        onClose();
+
         navigate("/");
+
+    };
+
+    const irA = (ruta) => {
+
+        navigate(ruta);
+
+        onClose();
 
     };
 
@@ -99,7 +109,7 @@ function SideMenuAdmin({ open, onClose }) {
                 <div className="p-4 space-y-2">
 
                     <button
-    onClick={() => navigate("/admin/dashboard")}
+    onClick={() => irA("/admin/dashboard")}
     className={`
         w-full
         flex
@@ -125,7 +135,7 @@ function SideMenuAdmin({ open, onClose }) {
 </button>
 
                    <button
-    onClick={() => navigate("/admin/usuarios")}
+    onClick={() => irA("/admin/usuarios")}
     className={`
         w-full
         flex
@@ -151,7 +161,7 @@ function SideMenuAdmin({ open, onClose }) {
 </button>
 
                     <button
-                        onClick={() => navigate("/admin/dispensador")}
+                        onClick={() => irA("/admin/dispensador")}
                         className={`
         w-full
         flex
@@ -163,7 +173,7 @@ function SideMenuAdmin({ open, onClose }) {
         duration-300
 
         ${
-            location.pathname === "/admin/usuarios"
+            location.pathname === "/admin/dispensador"
                 ? "bg-green-100 text-green-700 font-semibold"
                 : "hover:bg-green-50 text-gray-700"
         }
@@ -177,7 +187,7 @@ function SideMenuAdmin({ open, onClose }) {
                     </button>
 
                     <button
-                        onClick={() => navigate("/admin/alertas")}
+                        onClick={() => irA("/admin/alertas")}
                         className={`
         w-full
         flex
@@ -189,7 +199,7 @@ function SideMenuAdmin({ open, onClose }) {
         duration-300
 
         ${
-            location.pathname === "/admin/usuarios"
+            location.pathname === "/admin/alertas"
                 ? "bg-green-100 text-green-700 font-semibold"
                 : "hover:bg-green-50 text-gray-700"
         }
@@ -203,7 +213,7 @@ function SideMenuAdmin({ open, onClose }) {
                     </button>
 
                     <button
-                        onClick={() => navigate("/admin/reportes")}
+                        onClick={() => irA("/admin/reportes")}
                         className={`
         w-full
         flex
@@ -215,7 +225,7 @@ function SideMenuAdmin({ open, onClose }) {
         duration-300
 
         ${
-            location.pathname === "/admin/usuarios"
+            location.pathname === "/admin/reportes"
                 ? "bg-green-100 text-green-700 font-semibold"
                 : "hover:bg-green-50 text-gray-700"
         }
@@ -225,6 +235,58 @@ function SideMenuAdmin({ open, onClose }) {
                         <BarChart3/>
 
                         Reportes
+
+                    </button>
+
+<button
+                        onClick={() => irA("/admin/historial")}
+                        className={`
+        w-full
+        flex
+        items-center
+        gap-4
+        p-3
+        rounded-xl
+        transition-all
+        duration-300
+
+        ${
+            location.pathname === "/admin/historial"
+                ? "bg-green-100 text-green-700 font-semibold"
+                : "hover:bg-green-50 text-gray-700"
+        }
+    `}
+                    >
+
+                        <Clock/>
+
+                        Historial de Consumo
+
+                    </button>
+
+                    <button
+                        onClick={() => irA("/admin/profile")}
+                        className={`
+        w-full
+        flex
+        items-center
+        gap-4
+        p-3
+        rounded-xl
+        transition-all
+        duration-300
+
+        ${
+            location.pathname === "/admin/profile"
+                ? "bg-green-100 text-green-700 font-semibold"
+                : "hover:bg-green-50 text-gray-700"
+        }
+    `}
+                    >
+
+                        <UserCircle2/>
+
+                        Mi perfil
 
                     </button>
 

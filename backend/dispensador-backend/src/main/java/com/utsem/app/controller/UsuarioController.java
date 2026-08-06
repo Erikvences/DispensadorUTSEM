@@ -5,6 +5,8 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import com.utsem.app.dto.CambiarPasswordRequest;
+import com.utsem.app.dto.CambiarPasswordResponse;
 import com.utsem.app.dto.RegistroUsuarioRequest;
 import com.utsem.app.dto.RegistroUsuarioResponse;
 import com.utsem.app.model.Usuario;
@@ -78,6 +80,23 @@ public class UsuarioController {
         service.desactivarUsuario(clvUsuario);
 
         return ResponseEntity.noContent().build();
+
+    }
+    
+    @PostMapping("/cambiar-password")
+    public ResponseEntity<CambiarPasswordResponse> cambiarPassword(
+            @RequestBody CambiarPasswordRequest request){
+
+        CambiarPasswordResponse response =
+                service.cambiarPassword(request);
+
+        if(!response.isSuccess()){
+
+            return ResponseEntity.badRequest().body(response);
+
+        }
+
+        return ResponseEntity.ok(response);
 
     }
 

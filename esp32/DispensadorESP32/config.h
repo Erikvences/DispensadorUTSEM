@@ -11,12 +11,12 @@
 // =======================
 // WiFi
 // =======================
-#define WIFI_SSID "Megacable_2.4G_23AF"
-#define WIFI_PASSWORD "7Msu9mD9"
+#define WIFI_SSID "Mega_2.4G_308E"
+#define WIFI_PASSWORD "ybSPTf9d"
 
 // =======================
 // Backend
 // =======================
-#define SERVER_URL "http://192.168.1.10:8080"
+#define SERVER_URL "http://192.168.1.23:8080"
 
 #endif

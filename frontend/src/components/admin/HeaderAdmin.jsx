@@ -1,6 +1,4 @@
-import { Menu } from "lucide-react";
-
-function HeaderAdmin({ onMenuClick }) {
+function HeaderAdmin() {
     const nombre = localStorage.getItem("nombre") || "Administrador";
 
     const obtenerSaludo = () => {
@@ -14,19 +12,6 @@ function HeaderAdmin({ onMenuClick }) {
 
     return (
         <header className="bg-white rounded-b-3xl shadow-lg px-6 pt-6 pb-8">
-
-            <div className="flex items-center justify-between">
-
-                <button
-    onClick={onMenuClick}
-    className="p-2 rounded-xl hover:bg-gray-100"
->
-    <Menu size={30}/>
-</button>
-
-                <div className="w-10"></div>
-
-            </div>
 
             <div className="mt-4">
 

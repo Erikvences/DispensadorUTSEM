@@ -2,11 +2,14 @@ package com.utsem.app.service;
 
 import org.springframework.stereotype.Service;
 
+import com.utsem.app.dto.CambiarPasswordRequest;
+import com.utsem.app.dto.CambiarPasswordResponse;
 import com.utsem.app.dto.RegistroUsuarioRequest;
 import com.utsem.app.dto.RegistroUsuarioResponse;
 import com.utsem.app.model.Usuario;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import com.utsem.app.repository.UsuarioRepository;
@@ -110,6 +113,69 @@ public class UsuarioService {
             repository.save(usuario);
 
         }
+
+    }
+    
+    public CambiarPasswordResponse cambiarPassword(CambiarPasswordRequest request){
+
+        CambiarPasswordResponse response = new CambiarPasswordResponse();
+
+        Optional<Usuario> usuarioOpt =
+                repository.findById(request.getClvUsuario());
+
+        if(usuarioOpt.isEmpty()){
+
+            response.setSuccess(false);
+            response.setMensaje("Usuario no encontrado.");
+
+            return response;
+
+        }
+
+        Usuario usuario = usuarioOpt.get();
+
+        if(!passwordEncoder.matches(
+                request.getPasswordActual(),
+                usuario.getContrasenausu())){
+
+            response.setSuccess(false);
+            response.setMensaje("La contraseña actual es incorrecta.");
+
+            return response;
+
+        }
+
+        if(!request.getPasswordNueva()
+                .equals(request.getConfirmarPassword())){
+
+            response.setSuccess(false);
+            response.setMensaje("Las contraseñas no coinciden.");
+
+            return response;
+
+        }
+
+        if(passwordEncoder.matches(
+                request.getPasswordNueva(),
+                usuario.getContrasenausu())){
+
+            response.setSuccess(false);
+            response.setMensaje("La nueva contraseña debe ser diferente.");
+
+            return response;
+
+        }
+
+        usuario.setContrasenausu(
+                passwordEncoder.encode(request.getPasswordNueva())
+        );
+
+        repository.save(usuario);
+
+        response.setSuccess(true);
+        response.setMensaje("Contraseña actualizada correctamente.");
+
+        return response;
 
     }
 

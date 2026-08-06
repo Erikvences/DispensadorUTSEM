@@ -15,11 +15,21 @@ function GenerateQR() {
     const [tiempo, setTiempo] = useState(0);
     const [cargando, setCargando] = useState(true);
 
+
+
     useEffect(() => {
+
+    obtenerSesion();
+
+    const intervalo = setInterval(() => {
 
         obtenerSesion();
 
-    }, []);
+    }, 2000);
+
+    return () => clearInterval(intervalo);
+
+}, []);
 
     useEffect(() => {
 
@@ -37,42 +47,52 @@ function GenerateQR() {
 
     async function obtenerSesion() {
 
-        try {
+    try {
 
-            const response = await axios.get(
+        const response = await axios.get(
 
-                `${import.meta.env.VITE_API_URL}/api/sesionqr/activa/${clvUsuario}`
+            `${import.meta.env.VITE_API_URL}/api/sesionqr/activa/${clvUsuario}`
 
-            );
+        );
 
-            setSesion(response.data);
+        setSesion(response.data);
 
-            const fechaExpiracion = new Date(
-                response.data.fechaExpiracion
-            );
+        // NUEVO
+        if(response.data.estado === "EN_PROCESO"){
 
-            const segundos = Math.max(
-                0,
-                Math.floor(
-                    (fechaExpiracion - new Date()) / 1000
-                )
-            );
-
-            setTiempo(segundos);
-
-        } catch (error) {
-
-            alert("No existe una sesión activa." + error.message);
-
-            navigate("/select-quantity");
-
-        } finally {
-
-            setCargando(false);
+            navigate("/dispensing");
+            return;
 
         }
 
+        const fechaExpiracion = new Date(
+            response.data.fechaExpiracion
+        );
+
+        const segundos = Math.max(
+            0,
+            Math.floor(
+                (fechaExpiracion - new Date()) / 1000
+            )
+        );
+
+        setTiempo(segundos);
+
+    } catch (error) {
+
+        alert("No existe una sesión activa." + error.message);
+
+        navigate("/select-quantity");
+
+    } finally {
+
+        setCargando(false);
+
     }
+
+}
+
+
 
     if (cargando) {
 

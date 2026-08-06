@@ -285,15 +285,15 @@ setUsuario({
 
                     <button
 
-                        className="w-full border border-green-700 text-green-700 rounded-xl py-4 mt-4 flex justify-center items-center gap-3"
+    onClick={() => navigate("/change-password")}
 
-                    >
+    className="w-full bg-white rounded-xl shadow p-4 hover:bg-green-50 transition"
 
-                        <Lock/>
+>
 
-                        Cambiar contraseña
+    🔒 Cambiar contraseña
 
-                    </button>
+</button>
 
                 </div>
 

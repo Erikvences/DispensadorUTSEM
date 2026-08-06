@@ -5,6 +5,9 @@ import BottomNavAdmin from "../../components/admin/BottomNavAdmin";
 import { useState } from "react";
 import SideMenuAdmin from "../../components/admin/SideMenuAdmin";
 
+import { useEffect } from "react";
+import adminService from "../../services/adminService";
+
 import {
     Droplets,
     Activity,
@@ -14,14 +17,57 @@ import {
 
 function DashboardAdmin() {
     const [menuOpen, setMenuOpen] = useState(false);
+    const [dashboard, setDashboard] = useState(null);
+
+    useEffect(() => {
+
+    cargarDashboard();
+
+    const intervalo = setInterval(() => {
+
+        cargarDashboard();
+
+    }, 5000);
+
+    return () => clearInterval(intervalo);
+
+}, []);
+
+const cargarDashboard = async () => {
+
+    try {
+
+        const response = await adminService.dashboard();
+
+        setDashboard(response.data);
+
+    } catch (error) {
+
+        console.error(error);
+
+    }
+
+};
+
+if (!dashboard) {
+
+    return (
+
+        <div className="min-h-screen flex justify-center items-center">
+
+            Cargando...
+
+        </div>
+
+    );
+
+}
 
     return (
 
         <div className="min-h-screen bg-gradient-to-b from-green-50 to-slate-100">
 
-            <HeaderAdmin
-    onMenuClick={() => setMenuOpen(true)}
-/>
+            <HeaderAdmin />
 
 <SideMenuAdmin
     open={menuOpen}
@@ -35,43 +81,51 @@ function DashboardAdmin() {
                     <InfoCard
     icon={<Droplets size={28} className="text-blue-600"/>}
     titulo="Tanque"
-    valor="16 L / 20 L"
+    valor={`${dashboard.volumenActual} L / ${dashboard.capacidadTanque} L`}
     color="bg-blue-100"
 />
 
                     <InfoCard
     icon={<Activity size={28} className="text-green-600"/>}
     titulo="Estado"
-    valor="Disponible"
+    valor={dashboard.estadoDispensador}
     color="bg-green-100"
 />
 
                     <InfoCard
     icon={<Users size={28} className="text-violet-600"/>}
     titulo="Usuarios"
-    valor="35"
+    valor={dashboard.totalUsuarios}
     color="bg-violet-100"
 />
 
                     <InfoCard
     icon={<Bell size={28} className="text-red-600"/>}
     titulo="Alertas"
-    valor="2"
+    valor={dashboard.alertas}
     color="bg-red-100"
 />
 
-<div className="mt-5">
+<InfoCard
+    icon={<Droplets size={28} className="text-indigo-600"/>}
+    titulo="Llenados hoy"
+    valor={dashboard.llenadosHoy}
+    color="bg-indigo-100"
+/>
+
+
 
     <InfoCard
         icon={<Droplets size={28} className="text-cyan-600"/>}
         titulo="Consumo de hoy"
-        valor="48 L"
+        valor={`${dashboard.litrosHoy} L`}
         color="bg-cyan-100"
     />
 
-</div>
+
 
                 </div>
+
 
                 <div className="mt-6">
 
@@ -139,7 +193,7 @@ function DashboardAdmin() {
 <div className="pb-24"></div>
             </div>
 
-            <BottomNavAdmin/>
+            <BottomNavAdmin onMenuClick={() => setMenuOpen(true)} />
 
         </div>
 

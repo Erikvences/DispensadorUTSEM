@@ -12,6 +12,11 @@ import DashboardAdmin from "../pages/admin/DashboardAdmin";
 import Usuarios from "../pages/admin/Usuarios";
 import Dispensador from "../pages/admin/Dispensador";
 import Reportes from "../pages/admin/Reportes";
+import Dispensing from "../pages/user/Dispensing";
+import Completed from "../pages/user/Completed";
+import ChangePassword from "../pages/user/ChangePassword";
+import Historial from "../pages/admin/Historial";
+import ProfileAdmin from "../pages/admin/ProfileAdmin";
 
 function AppRouter() {
     return (
@@ -43,6 +48,16 @@ function AppRouter() {
                 <Route path="/admin/dispensador" element={<Dispensador/>} />
 
                 <Route path="/admin/reportes" element={<Reportes/>} />
+
+                <Route path="/dispensing" element={<Dispensing />} />
+
+                <Route path="/completed" element={<Completed />} />
+
+                <Route path="/change-password" element={<ChangePassword />} />
+
+                <Route path="/admin/historial" element={<Historial/>} />
+
+                <Route path="/admin/profile" element={<ProfileAdmin />} />
 
             </Routes>
 

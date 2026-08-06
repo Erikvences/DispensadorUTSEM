@@ -3,12 +3,12 @@ import {
     Users,
     Droplets,
     Bell,
-    BarChart3
+    Menu
 } from "lucide-react";
 
 import { useLocation, useNavigate } from "react-router-dom";
 
-function BottomNavAdmin() {
+function BottomNavAdmin({ onMenuClick = () => {} }) {
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -35,9 +35,9 @@ function BottomNavAdmin() {
             icono: <Bell size={22}/>
         },
         {
-            nombre: "Reportes",
-            ruta: "/admin/reportes",
-            icono: <BarChart3 size={22}/>
+            nombre: "Menú",
+            icono: <Menu size={22}/>,
+            accion: "menu"
         }
     ];
 
@@ -61,13 +61,27 @@ function BottomNavAdmin() {
 
                 menus.map((item) => {
 
-                    const activo = location.pathname === item.ruta;
+                    const activo = item.ruta ? location.pathname === item.ruta : false;
+
+                    const manejarClick = () => {
+
+                        if (item.accion === "menu") {
+
+                            onMenuClick();
+
+                            return;
+
+                        }
+
+                        navigate(item.ruta);
+
+                    };
 
                     return (
 
                         <button
                             key={item.nombre}
-                            onClick={() => navigate(item.ruta)}
+                            onClick={manejarClick}
                             className="
                                 flex
                                 flex-col

@@ -26,286 +26,282 @@ import com.utsem.app.util.GeneradorClaves;
 @Service
 public class SesionQRService {
 
-    private final SesionQRRepository repository;
-    private final DispensadorRepository dispensadorRepository;
-    private final RegistroConsumoRepository registroConsumoRepository;
+	private final SesionQRRepository repository;
+	private final DispensadorRepository dispensadorRepository;
+	private final RegistroConsumoRepository registroConsumoRepository;
 
-    public SesionQRService(
-            SesionQRRepository repository,
-            DispensadorRepository dispensadorRepository,
-            RegistroConsumoRepository registroConsumoRepository) {
+	public SesionQRService(SesionQRRepository repository, DispensadorRepository dispensadorRepository,
+			RegistroConsumoRepository registroConsumoRepository) {
 
-        this.repository = repository;
-        this.dispensadorRepository = dispensadorRepository;
-        this.registroConsumoRepository = registroConsumoRepository;
+		this.repository = repository;
+		this.dispensadorRepository = dispensadorRepository;
+		this.registroConsumoRepository = registroConsumoRepository;
 
-    }
+	}
 
-    public SesionResponse generarSesion(GenerarSesionRequest request) {
+	public SesionResponse generarSesion(GenerarSesionRequest request) {
 
-    	Optional<SesionQR> existente =
-    	        repository.findByClvUsuarioAndEstadoIn(
-    	                request.getClvUsuario(),
-    	                List.of("ACTIVA", "EN_PROCESO")
-    	        );
+		Optional<SesionQR> existente = repository.findByClvUsuarioAndEstadoIn(request.getClvUsuario(),
+				List.of("ACTIVA", "EN_PROCESO"));
 
-        if (existente.isPresent()) {
+		if (existente.isPresent()) {
 
-            SesionQR sesion = existente.get();
+		    SesionQR sesion = existente.get();
 
-            if (sesion.getFechaExpiracion().isAfter(LocalDateTime.now())) {
+		    // Si ya está en proceso, no permitas generar otro QR
+		    if ("EN_PROCESO".equals(sesion.getEstado())) {
 
-                SesionResponse response = new SesionResponse();
+		        SesionResponse response = new SesionResponse();
 
-                response.setTokenQR(sesion.getTokenQR());
-                response.setLitros(sesion.getLitros());
-                response.setFechaExpiracion(sesion.getFechaExpiracion());
-                response.setEstado(sesion.getEstado());
+		        response.setTokenQR(sesion.getTokenQR());
+		        response.setLitros(sesion.getLitros());
+		        response.setFechaExpiracion(sesion.getFechaExpiracion());
+		        response.setEstado(sesion.getEstado());
 
-                return response;
+		        return response;
+		    }
 
-            }
+		    // Si sigue activa y no ha expirado, reutilízala
+		    if ("ACTIVA".equals(sesion.getEstado())
+		            && sesion.getFechaExpiracion().isAfter(LocalDateTime.now())) {
 
-            sesion.setEstado("EXPIRADA");
-            repository.save(sesion);
+		        SesionResponse response = new SesionResponse();
 
-        }
+		        response.setTokenQR(sesion.getTokenQR());
+		        response.setLitros(sesion.getLitros());
+		        response.setFechaExpiracion(sesion.getFechaExpiracion());
+		        response.setEstado(sesion.getEstado());
 
-        SesionQR nueva = new SesionQR();
+		        return response;
+		    }
 
-        nueva.setClvSesion(UUID.randomUUID().toString().substring(0, 10));
+		    // Solo las ACTIVAS vencidas pasan a EXPIRADA
+		    if ("ACTIVA".equals(sesion.getEstado())) {
 
-        nueva.setTokenQR(GeneradorClaves.generarTokenQR());
+		        sesion.setEstado("EXPIRADA");
+		        repository.save(sesion);
+		    }
+		}
 
-        nueva.setLitros(request.getLitros());
+		SesionQR nueva = new SesionQR();
 
-        nueva.setFechaCreacion(LocalDateTime.now());
+		nueva.setClvSesion(UUID.randomUUID().toString().substring(0, 10));
 
-        nueva.setFechaExpiracion(LocalDateTime.now().plusMinutes(3));
+		nueva.setTokenQR(GeneradorClaves.generarTokenQR());
 
-        nueva.setEstado("ACTIVA");
+		nueva.setLitros(request.getLitros());
 
-        nueva.setClvUsuario(request.getClvUsuario());
+		nueva.setFechaCreacion(LocalDateTime.now());
 
-        nueva.setClvDispensador("DIS001");
+		nueva.setFechaExpiracion(LocalDateTime.now().plusMinutes(3));
 
-        repository.save(nueva);
+		nueva.setEstado("ACTIVA");
 
-        SesionResponse response = new SesionResponse();
+		nueva.setClvUsuario(request.getClvUsuario());
 
-        response.setTokenQR(nueva.getTokenQR());
+		nueva.setClvDispensador("DIS001");
 
-        response.setLitros(nueva.getLitros());
+		repository.save(nueva);
 
-        response.setFechaExpiracion(nueva.getFechaExpiracion());
+		SesionResponse response = new SesionResponse();
 
-        response.setEstado(nueva.getEstado());
+		response.setTokenQR(nueva.getTokenQR());
 
-        return response;
+		response.setLitros(nueva.getLitros());
 
-    }
-    
-    public SesionResponse obtenerSesionActiva(String clvUsuario){
+		response.setFechaExpiracion(nueva.getFechaExpiracion());
 
-    	Optional<SesionQR> sesion =
-    	        repository.findByClvUsuarioAndEstadoIn(
-    	                clvUsuario,
-    	                List.of("ACTIVA", "EN_PROCESO")
-    	        );
+		response.setEstado(nueva.getEstado());
 
-        if(sesion.isEmpty()){
+		return response;
 
-            return null;
+	}
 
-        }
+	public SesionResponse obtenerSesionActiva(String clvUsuario) {
 
-        SesionQR actual = sesion.get();
+		Optional<SesionQR> sesion = repository.findByClvUsuarioAndEstadoIn(clvUsuario, List.of("ACTIVA", "EN_PROCESO"));
 
-        if(actual.getFechaExpiracion().isBefore(LocalDateTime.now())){
+		if (sesion.isEmpty()) {
 
-            actual.setEstado("EXPIRADA");
+			return null;
 
-            repository.save(actual);
+		}
 
-            return null;
+		SesionQR actual = sesion.get();
 
-        }
+		if ("ACTIVA".equals(actual.getEstado()) && actual.getFechaExpiracion().isBefore(LocalDateTime.now())) {
 
-        SesionResponse response = new SesionResponse();
+			actual.setEstado("EXPIRADA");
 
-        response.setTokenQR(actual.getTokenQR());
-        response.setLitros(actual.getLitros());
-        response.setFechaExpiracion(actual.getFechaExpiracion());
-        response.setEstado(actual.getEstado());
+			repository.save(actual);
 
-        return response;
+			return null;
 
-    }
-    
-    public ValidarQRResponse validarQR(String tokenQR) {
+		}
 
-        ValidarQRResponse response = new ValidarQRResponse();
+		SesionResponse response = new SesionResponse();
 
-        Optional<SesionQR> sesion = repository.findByTokenQR(tokenQR);
+		response.setTokenQR(actual.getTokenQR());
+		response.setLitros(actual.getLitros());
+		response.setFechaExpiracion(actual.getFechaExpiracion());
+		response.setEstado(actual.getEstado());
 
-        if (sesion.isEmpty()) {
-            response.setSuccess(false);
-            response.setMensaje("QR no encontrado.");
-            return response;
-        }
+		return response;
 
-        SesionQR actual = sesion.get();
+	}
 
-        if ("UTILIZADA".equals(actual.getEstado())) {
-            response.setSuccess(false);
-            response.setMensaje("Este QR ya fue utilizado.");
-            return response;
-        }
+	public ValidarQRResponse validarQR(String tokenQR) {
 
-        if (!"ACTIVA".equals(actual.getEstado())) {
-            response.setSuccess(false);
-            response.setMensaje("La sesión no está activa.");
-            return response;
-        }
+		ValidarQRResponse response = new ValidarQRResponse();
 
-        if (actual.getFechaExpiracion().isBefore(LocalDateTime.now())) {
+		Optional<SesionQR> sesion = repository.findByTokenQR(tokenQR);
 
-            actual.setEstado("EXPIRADA");
-            repository.save(actual);
+		if (sesion.isEmpty()) {
+			response.setSuccess(false);
+			response.setMensaje("QR no encontrado.");
+			return response;
+		}
 
-            response.setSuccess(false);
-            response.setMensaje("El QR ha expirado.");
-            return response;
-        }
-        
-        actual.setEstado("EN_PROCESO");
-        repository.save(actual);
+		SesionQR actual = sesion.get();
 
-        response.setSuccess(true);
-        response.setMensaje("QR válido. Coloque su botella.");
-        response.setTokenQR(actual.getTokenQR());
-        response.setLitros(actual.getLitros());
-        response.setEstado(actual.getEstado());
-        response.setFechaExpiracion(actual.getFechaExpiracion());
+		if ("UTILIZADA".equals(actual.getEstado())) {
+			response.setSuccess(false);
+			response.setMensaje("Este QR ya fue utilizado.");
+			return response;
+		}
 
-        return response;
-    }
-    @Transactional
-    public FinalizarSesionResponse finalizarSesion(FinalizarSesionRequest request) {
+		if (!"ACTIVA".equals(actual.getEstado())) {
+			response.setSuccess(false);
+			response.setMensaje("La sesión no está activa.");
+			return response;
+		}
 
-        FinalizarSesionResponse response = new FinalizarSesionResponse();
+		if (actual.getFechaExpiracion().isBefore(LocalDateTime.now())) {
+			System.out.println("CAMBIANDO A EXPIRADA DESDE validarQR()");
+			actual.setEstado("EXPIRADA");
+			repository.save(actual);
 
-        if (request == null ||
-                request.getTokenQR() == null ||
-                request.getTokenQR().isBlank()) {
+			response.setSuccess(false);
+			response.setMensaje("El QR ha expirado.");
+			return response;
+		}
 
-            response.setSuccess(false);
-            response.setMensaje("Token QR requerido.");
+		actual.setEstado("EN_PROCESO");
+		repository.save(actual);
 
-            return response;
+		response.setSuccess(true);
+		response.setMensaje("QR válido. Coloque su botella.");
+		response.setTokenQR(actual.getTokenQR());
+		response.setLitros(actual.getLitros());
+		response.setEstado(actual.getEstado());
+		response.setFechaExpiracion(actual.getFechaExpiracion());
 
-        }
+		return response;
+	}
 
-        if (request.getLitrosReales() == null ||
-                request.getLitrosReales() < 0 ||
-                request.getTiempoDispensacion() == null ||
-                request.getTiempoDispensacion() < 0 ||
-                request.getPulsosSensor() == null ||
-                request.getPulsosSensor() < 0) {
+	@Transactional
+	public FinalizarSesionResponse finalizarSesion(FinalizarSesionRequest request) {
 
-            response.setSuccess(false);
-            response.setMensaje("Datos de dispensacion invalidos.");
+		FinalizarSesionResponse response = new FinalizarSesionResponse();
 
-            return response;
+		if (request == null || request.getTokenQR() == null || request.getTokenQR().isBlank()) {
 
-        }
+			response.setSuccess(false);
+			response.setMensaje("Token QR requerido.");
 
-        Optional<SesionQR> sesion =
-                repository.findByTokenQR(request.getTokenQR());
+			return response;
 
-        if (sesion.isEmpty()) {
+		}
 
-            response.setSuccess(false);
-            response.setMensaje("Sesion QR no encontrada.");
+		if (request.getLitrosReales() == null || request.getLitrosReales() < 0
+				|| request.getTiempoDispensacion() == null || request.getTiempoDispensacion() < 0
+				|| request.getPulsosSensor() == null || request.getPulsosSensor() < 0) {
 
-            return response;
+			response.setSuccess(false);
+			response.setMensaje("Datos de dispensacion invalidos.");
 
-        }
+			return response;
 
-        SesionQR actual = sesion.get();
+		}
 
-        if (!actual.getEstado().equals("EN_PROCESO")) {
+		Optional<SesionQR> sesion = repository.findByTokenQR(request.getTokenQR());
 
-            response.setSuccess(false);
-            response.setMensaje("La sesion no esta en proceso.");
-            response.setEstadoSesion(actual.getEstado());
+		if (sesion.isEmpty()) {
 
-            return response;
+			response.setSuccess(false);
+			response.setMensaje("Sesion QR no encontrada.");
 
-        }
+			return response;
 
-        
-        Optional<Dispensador> dispensadorOpt =
-                dispensadorRepository.findById(actual.getClvDispensador());
+		}
 
-        if (dispensadorOpt.isEmpty()) {
+		SesionQR actual = sesion.get();
 
-            response.setSuccess(false);
-            response.setMensaje("Dispensador no encontrado.");
+		if (!actual.getEstado().equals("EN_PROCESO")) {
 
-            return response;
+			response.setSuccess(false);
+			response.setMensaje("La sesion no esta en proceso.");
+			response.setEstadoSesion(actual.getEstado());
 
-        }
+			return response;
 
-        Dispensador dispensador = dispensadorOpt.get();
+		}
 
-        double nuevoVolumen = Math.max(
-                0,
-                dispensador.getVolumenActual() - request.getLitrosReales()
-        );
+		Optional<Dispensador> dispensadorOpt = dispensadorRepository.findById(actual.getClvDispensador());
 
-        String estadoProceso = request.getEstadoProceso();
+		if (dispensadorOpt.isEmpty()) {
 
-        if (estadoProceso == null || estadoProceso.isBlank()) {
+			response.setSuccess(false);
+			response.setMensaje("Dispensador no encontrado.");
 
-            estadoProceso = "COMPLETADA";
+			return response;
 
-        }
+		}
 
-        RegistroConsumo registro = new RegistroConsumo();
+		Dispensador dispensador = dispensadorOpt.get();
 
-        registro.setClvRegistro(UUID.randomUUID().toString().substring(0, 10));
-        registro.setClvUsuario(actual.getClvUsuario());
-        registro.setClvDispensador(actual.getClvDispensador());
-        registro.setClvSesion(actual.getClvSesion());
-        registro.setLitrosSolicitados(actual.getLitros());
-        registro.setLitrosReales(request.getLitrosReales());
-        registro.setTiempoDispensacion(request.getTiempoDispensacion());
-        registro.setPulsosSensor(request.getPulsosSensor());
-        registro.setFecha(LocalDate.now());
-        registro.setHora(LocalTime.now());
-        registro.setEstado(estadoProceso);
+		double nuevoVolumen = Math.max(0, dispensador.getVolumenActual() - request.getLitrosReales());
 
-        registroConsumoRepository.save(registro);
+		String estadoProceso = request.getEstadoProceso();
 
-        dispensador.setVolumenActual(nuevoVolumen);
-        dispensador.setFechaActualizacion(LocalDateTime.now());
+		if (estadoProceso == null || estadoProceso.isBlank()) {
 
-        dispensadorRepository.save(dispensador);
+			estadoProceso = "COMPLETADA";
 
-        actual.setEstado("UTILIZADA");
-        repository.save(actual);
+		}
 
-        response.setSuccess(true);
-        response.setMensaje("Dispensacion finalizada correctamente.");
-        response.setEstadoSesion(actual.getEstado());
-        response.setClvRegistro(registro.getClvRegistro());
-        response.setVolumenActual(dispensador.getVolumenActual());
+		RegistroConsumo registro = new RegistroConsumo();
 
-        return response;
+		registro.setClvRegistro(UUID.randomUUID().toString().substring(0, 10));
+		registro.setClvUsuario(actual.getClvUsuario());
+		registro.setClvDispensador(actual.getClvDispensador());
+		registro.setClvSesion(actual.getClvSesion());
+		registro.setLitrosSolicitados(actual.getLitros());
+		registro.setLitrosReales(request.getLitrosReales());
+		registro.setTiempoDispensacion(request.getTiempoDispensacion());
+		registro.setPulsosSensor(request.getPulsosSensor());
+		registro.setFecha(LocalDate.now());
+		registro.setHora(LocalTime.now());
+		registro.setEstado(estadoProceso);
 
-    }
-    
-    
+		registroConsumoRepository.save(registro);
+
+		dispensador.setVolumenActual(nuevoVolumen);
+		dispensador.setFechaActualizacion(LocalDateTime.now());
+
+		dispensadorRepository.save(dispensador);
+
+		actual.setEstado("UTILIZADA");
+		repository.save(actual);
+
+		response.setSuccess(true);
+		response.setMensaje("Dispensacion finalizada correctamente.");
+		response.setEstadoSesion(actual.getEstado());
+		response.setClvRegistro(registro.getClvRegistro());
+		response.setVolumenActual(dispensador.getVolumenActual());
+
+		return response;
+
+	}
 
 }
