@@ -1,5 +1,7 @@
 package com.utsem.app.dto;
 
+import java.time.LocalDateTime;
+
 public class DashboardAdminResponse {
 
     private Double volumenActual;
@@ -15,7 +17,29 @@ public class DashboardAdminResponse {
     private Integer porcentajeTanque;
     private Long llenadosHoy;
     
-    public Integer getPorcentajeTanque() {
+    private UltimaActividadDTO ultimaActividad;
+    
+    private LocalDateTime fechaActualizacion;
+    
+    
+    
+    public LocalDateTime getFechaActualizacion() {
+		return fechaActualizacion;
+	}
+
+	public void setFechaActualizacion(LocalDateTime fechaActualizacion) {
+		this.fechaActualizacion = fechaActualizacion;
+	}
+
+	public UltimaActividadDTO getUltimaActividad() {
+		return ultimaActividad;
+	}
+
+	public void setUltimaActividad(UltimaActividadDTO ultimaActividad) {
+		this.ultimaActividad = ultimaActividad;
+	}
+
+	public Integer getPorcentajeTanque() {
         return porcentajeTanque;
     }
 

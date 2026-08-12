@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { X, Eye, EyeOff } from "lucide-react";
+import {
+    normalizarTexto,
+    validarNombre,
+    validarApellidoMaterno,
+    validarMatricula,
+    validarContrasena
+} from "../../utils/validaciones";
 
 const usuarioInicial = {
     clvUsuario: "",
@@ -20,60 +27,54 @@ function UsuarioModal({
 }) {
 
     const [usuario, setUsuario] = useState(usuarioInicial);
+    const [errores, setErrores] = useState({});
+    const [mostrarContrasena, setMostrarContrasena] = useState(false);
 
     useEffect(() => {
-
-        if (usuarioEditar) {
-
-            setUsuario({
-                ...usuarioEditar,
-                contrasenausu: ""
-            });
-
-        } else {
-
-            setUsuario(usuarioInicial);
-
-        }
-
+        setUsuario(usuarioEditar
+            ? { ...usuarioEditar, contrasenausu: "" }
+            : usuarioInicial
+        );
     }, [usuarioEditar]);
 
     const cambiarValor = (e) => {
-
         const { name, value } = e.target;
-
         setUsuario({
             ...usuario,
             [name]: value
         });
-
+        setErrores((prev) => ({ ...prev, [name]: "" }));
     };
 
+    function validarFormulario() {
+        const siguienteErrores = {
+            nombreusu: validarNombre(usuario.nombreusu),
+            apepatusu: validarNombre(usuario.apepatusu),
+            apematusu: validarApellidoMaterno(usuario.apematusu),
+            matriculausu: validarMatricula(usuario.matriculausu),
+            contrasenausu: ""
+        };
+
+        if (!usuarioEditar) {
+            siguienteErrores.contrasenausu = validarContrasena(usuario.contrasenausu);
+        }
+
+        setErrores(siguienteErrores);
+        return Object.values(siguienteErrores).every((error) => !error);
+    }
+
     const guardar = () => {
-
-        if (
-            !usuario.nombreusu ||
-            !usuario.apepatusu ||
-            !usuario.apematusu ||
-            !usuario.matriculausu
-        ) {
-
-            alert("Completa todos los campos.");
-
+        if (!validarFormulario()) {
             return;
-
         }
 
-        if (!usuarioEditar && usuario.contrasenausu === "") {
-
-            alert("La contraseña es obligatoria.");
-
-            return;
-
-        }
-
-        onGuardar(usuario);
-
+        onGuardar({
+            ...usuario,
+            nombreusu: normalizarTexto(usuario.nombreusu),
+            apepatusu: normalizarTexto(usuario.apepatusu),
+            apematusu: normalizarTexto(usuario.apematusu),
+            matriculausu: normalizarTexto(usuario.matriculausu)
+        });
     };
 
     if (!abierto) return null;
@@ -104,78 +105,86 @@ function UsuarioModal({
 
                 <div className="space-y-4">
 
-                    <p className="text-gray-500 text-sm">
-                        Nombre Usuario: </p>
-                    <input
-                        type="text"
-                        name="nombreusu"
-                        placeholder="Nombre"
-                        value={usuario.nombreusu}
-                        onChange={cambiarValor}
-                        className="w-full border rounded-xl p-3"
-                    />
+                    <div>
+                        <p className="text-gray-500 text-sm">Nombre Usuario:</p>
+                        <input
+                            type="text"
+                            name="nombreusu"
+                            placeholder="Nombre"
+                            value={usuario.nombreusu}
+                            maxLength={50}
+                            onChange={cambiarValor}
+                            className={`w-full border rounded-xl p-3 mt-2 ${errores.nombreusu ? "border-red-500" : "border-gray-300"}`}
+                        />
+                        {errores.nombreusu ? <p className="text-red-600 text-sm mt-1">{errores.nombreusu}</p> : null}
+                    </div>
 
-                    <p className="text-gray-500 text-sm">
-                        Apellido Paterno: </p>
+                    <div>
+                        <p className="text-gray-500 text-sm">Apellido Paterno:</p>
+                        <input
+                            type="text"
+                            name="apepatusu"
+                            placeholder="Apellido paterno"
+                            value={usuario.apepatusu}
+                            maxLength={50}
+                            onChange={cambiarValor}
+                            className={`w-full border rounded-xl p-3 mt-2 ${errores.apepatusu ? "border-red-500" : "border-gray-300"}`}
+                        />
+                        {errores.apepatusu ? <p className="text-red-600 text-sm mt-1">{errores.apepatusu}</p> : null}
+                    </div>
 
-                    <input
-                        type="text"
-                        name="apepatusu"
-                        placeholder="Apellido paterno"
-                        value={usuario.apepatusu}
-                        onChange={cambiarValor}
-                        className="w-full border rounded-xl p-3"
-                    />
+                    <div>
+                        <p className="text-gray-500 text-sm">Apellido Materno:</p>
+                        <input
+                            type="text"
+                            name="apematusu"
+                            placeholder="Apellido materno"
+                            value={usuario.apematusu}
+                            maxLength={50}
+                            onChange={cambiarValor}
+                            className={`w-full border rounded-xl p-3 mt-2 ${errores.apematusu ? "border-red-500" : "border-gray-300"}`}
+                        />
+                        {errores.apematusu ? <p className="text-red-600 text-sm mt-1">{errores.apematusu}</p> : <p className="text-gray-500 text-xs mt-1">Opcional</p>}
+                    </div>
 
-                    <p className="text-gray-500 text-sm">
-                        Apellido Materno: </p>
+                    <div>
+                        <p className="text-gray-500 text-sm">Matricula Usuario:</p>
+                        <input
+                            type="text"
+                            inputMode="numeric"
+                            name="matriculausu"
+                            placeholder="Matrícula"
+                            value={usuario.matriculausu}
+                            maxLength={10}
+                            onChange={(e) => cambiarValor({ target: { name: "matriculausu", value: e.target.value.replace(/\D/g, "") } })}
+                            className={`w-full border rounded-xl p-3 mt-2 ${errores.matriculausu ? "border-red-500" : "border-gray-300"}`}
+                        />
+                        {errores.matriculausu ? <p className="text-red-600 text-sm mt-1">{errores.matriculausu}</p> : null}
+                    </div>
 
-                    <input
-                        type="text"
-                        name="apematusu"
-                        placeholder="Apellido materno"
-                        value={usuario.apematusu}
-                        onChange={cambiarValor}
-                        className="w-full border rounded-xl p-3"
-                    />
-
-                    <p className="text-gray-500 text-sm">
-                        Matricula Usuario: </p>
-
-                    <input
-                        type="text"
-                        name="matriculausu"
-                        placeholder="Matrícula"
-                        value={usuario.matriculausu}
-                        onChange={cambiarValor}
-                        className="w-full border rounded-xl p-3"
-                    />
-
-                    
-                    {
-                        !usuarioEditar && (
-
-        <p className="text-gray-500 text-sm">
-                        Contraseña: </p>
-
-    )
-}
-            
-
-                   {
-    !usuarioEditar && (
-
-        <input
-            type="password"
-            name="contrasenausu"
-            placeholder="Contraseña"
-            value={usuario.contrasenausu}
-            onChange={cambiarValor}
-            className="w-full border rounded-xl p-3"
-        />
-
-    )
-}
+                    {!usuarioEditar && (
+                        <div>
+                            <p className="text-gray-500 text-sm">Contraseña:</p>
+                            <div className="relative mt-2">
+                                <input
+                                    type={mostrarContrasena ? "text" : "password"}
+                                    name="contrasenausu"
+                                    placeholder="Contraseña"
+                                    value={usuario.contrasenausu}
+                                    onChange={cambiarValor}
+                                    className={`w-full border rounded-xl p-3 pr-12 ${errores.contrasenausu ? "border-red-500" : "border-gray-300"}`}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setMostrarContrasena(!mostrarContrasena)}
+                                    className="absolute right-3 top-3 text-gray-600"
+                                >
+                                    {mostrarContrasena ? <EyeOff size={20} /> : <Eye size={20} />}
+                                </button>
+                            </div>
+                            {errores.contrasenausu ? <p className="text-red-600 text-sm mt-1">{errores.contrasenausu}</p> : null}
+                        </div>
+                    )}
 
 <p className="text-gray-500 text-sm">
                         Rol Usuario: </p>

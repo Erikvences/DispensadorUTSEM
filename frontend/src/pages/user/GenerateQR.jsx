@@ -184,7 +184,7 @@ function GenerateQR() {
 
                                         style={{
 
-                                            width: `${(tiempo/180)*100}%`
+                                            width: `${(tiempo/120)*100}%`
 
                                         }}
 

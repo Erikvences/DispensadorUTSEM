@@ -12,6 +12,8 @@ import com.utsem.app.dto.SesionResponse;
 import com.utsem.app.dto.ValidarQRResponse;
 import com.utsem.app.service.SesionQRService;
 
+import jakarta.validation.Valid;
+
 @RestController
 @RequestMapping("/api/sesionqr")
 public class SesionQRController {
@@ -24,11 +26,15 @@ public class SesionQRController {
 
     @PostMapping("/generar")
     public ResponseEntity<SesionResponse> generarSesion(
-            @RequestBody GenerarSesionRequest request) {
+            @Valid @RequestBody GenerarSesionRequest request) {
 
-        return ResponseEntity.ok(
-                service.generarSesion(request)
-        );
+        SesionResponse response = service.generarSesion(request);
+
+        if (!response.isSuccess()) {
+            return ResponseEntity.badRequest().body(response);
+        }
+
+        return ResponseEntity.ok(response);
 
     }
     
@@ -66,9 +72,39 @@ public class SesionQRController {
     
     @PostMapping("/finalizar")
     public ResponseEntity<FinalizarSesionResponse> finalizarSesion(
-            @RequestBody FinalizarSesionRequest request) {
+            @Valid @RequestBody FinalizarSesionRequest request) {
 
         FinalizarSesionResponse response = service.finalizarSesion(request);
+
+        if (!response.isSuccess()) {
+            return ResponseEntity.badRequest().body(response);
+        }
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/pausar")
+    public ResponseEntity<SesionResponse> pausarSesion(
+            @RequestBody Map<String, String> body) {
+
+        String token = body.get("tokenQR");
+
+        SesionResponse response = service.pausarSesion(token);
+
+        if (!response.isSuccess()) {
+            return ResponseEntity.badRequest().body(response);
+        }
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/reanudar")
+    public ResponseEntity<SesionResponse> reanudarSesion(
+            @RequestBody Map<String, String> body) {
+
+        String token = body.get("tokenQR");
+
+        SesionResponse response = service.reanudarSesion(token);
 
         if (!response.isSuccess()) {
             return ResponseEntity.badRequest().body(response);

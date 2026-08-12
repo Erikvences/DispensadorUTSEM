@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, User, Save, Lock } from "lucide-react";
+import { ArrowLeft, User, Save } from "lucide-react";
 import axios from "axios";
+import { normalizarTexto, validarApellidoMaterno, validarNombre, obtenerMensajeError } from "../../utils/validaciones";
 
 function Profile() {
 
@@ -17,32 +18,25 @@ function Profile() {
     clvRol:"",
     estadousu:""
 });
+    const [errores, setErrores] = useState({});
+    const [guardando, setGuardando] = useState(false);
 
     useEffect(() => {
+        const cargarUsuario = async () => {
+            try {
+                const response = await axios.get(
+                    `${import.meta.env.VITE_API_URL}/api/usuarios/${clvUsuario}`
+                );
 
-        obtenerUsuario();
+                setUsuario(response.data);
+            } catch (error) {
+                console.log(error);
+                alert("No fue posible obtener el perfil.");
+            }
+        };
 
-    }, []);
-
-    async function obtenerUsuario() {
-
-        try {
-
-            const response = await axios.get(
-                `${import.meta.env.VITE_API_URL}/api/usuarios/${clvUsuario}`
-            );
-
-            setUsuario(response.data);
-
-        } catch (error) {
-
-            console.log(error);
-
-            alert("No fue posible obtener el perfil.");
-
-        }
-
-    }
+        cargarUsuario();
+    }, [clvUsuario]);
 
     if (!usuario) {
 
@@ -58,15 +52,38 @@ function Profile() {
 
     }
 
+    function validarPerfil() {
+        const siguienteErrores = {};
+        const nombreError = validarNombre(usuario.nombreusu);
+        const apePatError = validarNombre(usuario.apepatusu);
+        const apeMatError = validarApellidoMaterno(usuario.apematusu);
+
+        if (nombreError) siguienteErrores.nombreusu = nombreError;
+        if (apePatError) siguienteErrores.apepatusu = apePatError;
+        if (apeMatError) siguienteErrores.apematusu = apeMatError;
+
+        setErrores(siguienteErrores);
+        return Object.keys(siguienteErrores).length === 0;
+    }
+
     async function guardarCambios(){
 
+    if (!validarPerfil()) return;
+
     try{
+
+        setGuardando(true);
 
         await axios.put(
 
             `${import.meta.env.VITE_API_URL}/api/usuarios`,
 
-            usuario
+            {
+                ...usuario,
+                nombreusu: normalizarTexto(usuario.nombreusu),
+                apepatusu: normalizarTexto(usuario.apepatusu),
+                apematusu: normalizarTexto(usuario.apematusu)
+            }
 
         );
 
@@ -74,15 +91,17 @@ function Profile() {
 
     }catch(error){
 
-        alert("No fue posible actualizar.");
+        alert(obtenerMensajeError(error, "No fue posible actualizar."));
 
+    } finally {
+        setGuardando(false);
     }
 
 }
 
     return (
 
-        <div className="min-h-screen bg-gradient-to-b from-green-50 to-slate-100">
+        <div className="min-h-screen bg-linear-to-b from-green-50 to-slate-100">
 
             {/* Header */}
 
@@ -142,16 +161,17 @@ function Profile() {
 
                             <input
 
-                                className="w-full border rounded-xl p-3 mt-2"
+                                className={`w-full border rounded-xl p-3 mt-2 ${errores.nombreusu ? "border-red-500" : "border-gray-300"}`}
 
                                 value={usuario.nombreusu}
 
-onChange={(e)=>
+onChange={(e)=>{
 setUsuario({
     ...usuario,
     nombreusu:e.target.value
-})
-}
+});
+setErrores((prev)=>({...prev, nombreusu:""}));
+}}
 
                             />
 
@@ -167,16 +187,17 @@ setUsuario({
 
                             <input
 
-                                className="w-full border rounded-xl p-3 mt-2"
+                                className={`w-full border rounded-xl p-3 mt-2 ${errores.apepatusu ? "border-red-500" : "border-gray-300"}`}
 
                                 value={usuario.apepatusu}
 
-onChange={(e)=>
+onChange={(e)=>{
 setUsuario({
     ...usuario,
     apepatusu:e.target.value
-})
-}
+});
+setErrores((prev)=>({...prev, apepatusu:""}));
+}}
 
                             />
 
@@ -192,16 +213,17 @@ setUsuario({
 
                             <input
 
-                                className="w-full border rounded-xl p-3 mt-2"
+                                className={`w-full border rounded-xl p-3 mt-2 ${errores.apematusu ? "border-red-500" : "border-gray-300"}`}
 
                                 value={usuario.apematusu}
 
-                                onChange={(e)=>
+                                onChange={(e)=>{
                                 setUsuario({
                                     ...usuario,
                                     apematusu:e.target.value
-                                })
-                                }
+                                });
+                                setErrores((prev)=>({...prev, apematusu:""}));
+                                }}
 
 
                             />
@@ -272,14 +294,15 @@ setUsuario({
 
                     <button
 
-                        className="w-full bg-green-700 hover:bg-green-800 transition rounded-xl text-white py-4 mt-8 flex justify-center items-center gap-3"
+                        className="w-full bg-green-700 hover:bg-green-800 transition rounded-xl text-white py-4 mt-8 flex justify-center items-center gap-3 disabled:opacity-60"
 
                         onClick={guardarCambios}
+                        disabled={guardando}
                     >
 
                         <Save/>
 
-                        Guardar cambios
+                        {guardando ? "Guardando..." : "Guardar cambios"}
 
                     </button>
 

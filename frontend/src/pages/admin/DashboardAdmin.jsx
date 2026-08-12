@@ -19,35 +19,36 @@ function DashboardAdmin() {
     const [menuOpen, setMenuOpen] = useState(false);
     const [dashboard, setDashboard] = useState(null);
 
+    const cargarDashboard = async () => {
+
+        try {
+
+            const response = await adminService.dashboard();
+
+            setDashboard(response.data);
+
+        } catch (error) {
+
+            console.error(error);
+
+        }
+
+    };
+
     useEffect(() => {
 
-    cargarDashboard();
+        // llamar de forma asíncrona para evitar setState sincronizado en el efecto
+        setTimeout(() => cargarDashboard(), 0);
 
-    const intervalo = setInterval(() => {
+        const intervalo = setInterval(() => {
 
-        cargarDashboard();
+            cargarDashboard();
 
-    }, 5000);
+        }, 5000);
 
-    return () => clearInterval(intervalo);
+        return () => clearInterval(intervalo);
 
-}, []);
-
-const cargarDashboard = async () => {
-
-    try {
-
-        const response = await adminService.dashboard();
-
-        setDashboard(response.data);
-
-    } catch (error) {
-
-        console.error(error);
-
-    }
-
-};
+    }, []);
 
 if (!dashboard) {
 
@@ -65,7 +66,7 @@ if (!dashboard) {
 
     return (
 
-        <div className="min-h-screen bg-gradient-to-b from-green-50 to-slate-100">
+        <div className="min-h-screen bg-linear-to-b from-green-50 to-slate-100">
 
             <HeaderAdmin />
 
@@ -151,15 +152,19 @@ if (!dashboard) {
 
                 <p className="font-medium">
 
-                    Usuario USR005 realizó una recarga
+    {dashboard.ultimaActividad
+        ? `${dashboard.ultimaActividad.nombreUsuario} realizó una recarga de ${dashboard.ultimaActividad.litros} L`
+        : "Sin actividad reciente"}
 
-                </p>
+</p>
 
-                <span className="text-sm text-gray-500">
+<span className="text-sm text-gray-500">
 
-                    Hace 8 minutos
+    {dashboard.ultimaActividad
+        ? `${dashboard.ultimaActividad.fecha} ${dashboard.ultimaActividad.hora}`
+        : ""}
 
-                </span>
+</span>
 
             </div>
 
@@ -173,15 +178,15 @@ if (!dashboard) {
 
                 <p className="font-medium">
 
-                    Tanque actualizado
+    Tanque actualizado
 
-                </p>
+</p>
 
-                <span className="text-sm text-gray-500">
+<span className="text-sm text-gray-500">
 
-                    Hace 20 minutos
+    {dashboard.fechaActualizacion}
 
-                </span>
+</span>
 
             </div>
 

@@ -11,6 +11,7 @@ public class DashboardResponse {
     private long usuarios;
     private long alertas;
     private double consumoHoy;
+    
 
     private List<ConsumoSemanalResponse> grafica;
 

@@ -12,6 +12,8 @@ import com.utsem.app.dto.RegistroUsuarioResponse;
 import com.utsem.app.model.Usuario;
 import com.utsem.app.service.UsuarioService;
 
+import jakarta.validation.Valid;
+
 @RestController
 @RequestMapping("/api/usuarios")
 public class UsuarioController {
@@ -47,16 +49,10 @@ public class UsuarioController {
     
     @PutMapping
     public ResponseEntity<Usuario> actualizarUsuario(
-            @RequestBody Usuario usuario){
+            @Valid @RequestBody Usuario usuario){
 
         Usuario actualizado =
                 service.actualizarUsuario(usuario);
-
-        if(actualizado == null){
-
-            return ResponseEntity.notFound().build();
-
-        }
 
         return ResponseEntity.ok(actualizado);
 
@@ -64,28 +60,40 @@ public class UsuarioController {
     
     @PostMapping("/registro")
     public ResponseEntity<RegistroUsuarioResponse> registrarUsuario(
-            @RequestBody RegistroUsuarioRequest request){
+            @Valid @RequestBody RegistroUsuarioRequest request){
 
         RegistroUsuarioResponse response =
                 service.registrarUsuario(request);
+
+        if (!response.isSuccess()) {
+            return ResponseEntity.badRequest().body(response);
+        }
 
         return ResponseEntity.ok(response);
 
     }
     
     @DeleteMapping("/{clvUsuario}")
-    public ResponseEntity<Void> eliminarUsuario(
+    public ResponseEntity<RegistroUsuarioResponse> eliminarUsuario(
             @PathVariable String clvUsuario){
 
-        service.desactivarUsuario(clvUsuario);
+        boolean eliminado = service.desactivarUsuario(clvUsuario);
 
-        return ResponseEntity.noContent().build();
+        if (!eliminado) {
+            return ResponseEntity.badRequest().body(
+                    new RegistroUsuarioResponse(false, "El usuario no existe.")
+            );
+        }
+
+        return ResponseEntity.ok(
+                new RegistroUsuarioResponse(true, "Usuario eliminado correctamente.")
+        );
 
     }
     
     @PostMapping("/cambiar-password")
     public ResponseEntity<CambiarPasswordResponse> cambiarPassword(
-            @RequestBody CambiarPasswordRequest request){
+            @Valid @RequestBody CambiarPasswordRequest request){
 
         CambiarPasswordResponse response =
                 service.cambiarPassword(request);

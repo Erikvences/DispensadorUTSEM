@@ -11,12 +11,12 @@
 // =======================
 // WiFi
 // =======================
-#define WIFI_SSID "Mega_2.4G_308E"
-#define WIFI_PASSWORD "ybSPTf9d"
+#define WIFI_SSID "S25 Ultra de Erik"
+#define WIFI_PASSWORD "12345678"
 
 // =======================
 // Backend
 // =======================
-#define SERVER_URL "http://192.168.1.23:8080"
+#define SERVER_URL "http://192.168.20.155:8080"
 
 #endif

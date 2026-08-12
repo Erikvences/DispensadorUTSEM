@@ -67,45 +67,13 @@ public class ReporteService {
         // TARJETAS
         //===========================
 
-        dto.setLitros(
+        dto.setLitros(sanitizarDouble(Optional.ofNullable(registroRepository.obtenerLitros(inicio, fin)).orElse(0.0)));
 
-                Optional.ofNullable(
+        dto.setLlenados(sanitizarLong(Optional.ofNullable(registroRepository.obtenerLlenados(inicio, fin)).orElse(0L)));
 
-                        registroRepository.obtenerLitros(inicio, fin)
+        dto.setUsuarios(sanitizarLong(Optional.ofNullable(registroRepository.obtenerUsuarios(inicio, fin)).orElse(0L)));
 
-                ).orElse(0.0)
-
-        );
-
-        dto.setLlenados(
-
-                Optional.ofNullable(
-
-                        registroRepository.obtenerLlenados(inicio, fin)
-
-                ).orElse(0L)
-
-        );
-
-        dto.setUsuarios(
-
-                Optional.ofNullable(
-
-                        registroRepository.obtenerUsuarios(inicio, fin)
-
-                ).orElse(0L)
-
-        );
-
-        dto.setTiempoPromedio(
-
-                Optional.ofNullable(
-
-                        registroRepository.obtenerTiempoPromedio(inicio, fin)
-
-                ).orElse(0.0)
-
-        );
+        dto.setTiempoPromedio(sanitizarDouble(Optional.ofNullable(registroRepository.obtenerTiempoPromedio(inicio, fin)).orElse(0.0)));
 
 
 
@@ -229,11 +197,7 @@ public class ReporteService {
 
             }
 
-            datos.add(
-
-                    ((Number) fila[1]).doubleValue()
-
-            );
+            datos.add(sanitizarDouble(((Number) fila[1]).doubleValue()));
 
         }
 
@@ -243,6 +207,20 @@ public class ReporteService {
 
         return dto;
 
+    }
+
+    private double sanitizarDouble(Double valor) {
+        if (valor == null || !Double.isFinite(valor) || valor < 0) {
+            return 0.0;
+        }
+        return valor;
+    }
+
+    private long sanitizarLong(Long valor) {
+        if (valor == null || valor < 0) {
+            return 0L;
+        }
+        return valor;
     }
 
 }

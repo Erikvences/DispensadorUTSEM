@@ -13,4 +13,13 @@ struct ValidacionQR {
 
 };
 
+struct DispensadorStatus {
+
+    float volumenActual;
+    float capacidadLitros;
+    String estado;
+    String nombre;
+
+};
+
 #endif

@@ -6,6 +6,7 @@ public class ValidarQRResponse {
 
     private boolean success;
     private String mensaje;
+    private LocalDateTime timestamp = LocalDateTime.now();
     private String tokenQR;
     private Double litros;
     private String estado;
@@ -25,6 +26,22 @@ public class ValidarQRResponse {
 
     public void setMensaje(String mensaje) {
         this.mensaje = mensaje;
+    }
+
+    public String getMessage() {
+        return mensaje;
+    }
+
+    public void setMessage(String message) {
+        this.mensaje = message;
+    }
+
+    public LocalDateTime getTimestamp() {
+        return timestamp;
+    }
+
+    public void setTimestamp(LocalDateTime timestamp) {
+        this.timestamp = timestamp;
     }
 
     public String getTokenQR() {

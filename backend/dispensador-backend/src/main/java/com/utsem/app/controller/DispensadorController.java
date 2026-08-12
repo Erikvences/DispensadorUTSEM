@@ -2,11 +2,18 @@ package com.utsem.app.controller;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.utsem.app.dto.ActualizarNivelRequest;
+import com.utsem.app.dto.DispensadorRequest;
+import com.utsem.app.dto.DispensadorResponse;
 import com.utsem.app.model.Dispensador;
 import com.utsem.app.service.DispensadorService;
+
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/dispensador")
@@ -19,15 +26,50 @@ public class DispensadorController {
     }
 
     @GetMapping
-    public ResponseEntity<Dispensador> obtenerDispensador() {
+    public ResponseEntity<DispensadorResponse> obtenerDispensador() {
 
-        Dispensador dispensador = service.obtenerDispensador();
+        Dispensador d = service.obtenerDispensador();
 
-        if (dispensador == null) {
+        if (d == null) {
             return ResponseEntity.notFound().build();
         }
 
-        return ResponseEntity.ok(dispensador);
+        DispensadorResponse resp = new DispensadorResponse();
+        resp.setNombre(d.getNombre());
+        resp.setUbicacion(d.getUbicacion());
+        resp.setCapacidadLitros(d.getCapacidadLitros());
+        resp.setVolumenActual(d.getVolumenActual());
+        resp.setEstado(d.getEstado());
+        resp.setFechaActualizacion(d.getFechaActualizacion());
+
+        return ResponseEntity.ok(resp);
+
+    }
+    
+    @PutMapping("/nivel")
+    public ResponseEntity<?> actualizarNivel(
+
+            @RequestBody ActualizarNivelRequest request){
+
+        service.actualizarNivel(
+
+                request.getVolumenActual()
+
+        );
+
+        return ResponseEntity.ok("Nivel actualizado");
+
+    }
+
+    @PutMapping
+    public ResponseEntity<DispensadorResponse> actualizarInfo(
+            @Valid @RequestBody DispensadorRequest request) {
+
+        DispensadorResponse updated = service.actualizarInformacion(request);
+        if (updated == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(updated);
 
     }
 

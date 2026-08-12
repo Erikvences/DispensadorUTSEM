@@ -8,8 +8,18 @@ const dashboard = () => {
 
 };
 
+const getDispensador = () => {
+    return axios.get(`${API}/api/dispensador`);
+};
+
+const updateDispensador = (payload) => {
+    return axios.put(`${API}/api/dispensador`, payload);
+};
+
 export default {
 
     dashboard
+
+    , getDispensador, updateDispensador
 
 };

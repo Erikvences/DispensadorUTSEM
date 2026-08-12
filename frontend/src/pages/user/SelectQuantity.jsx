@@ -1,21 +1,40 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Droplets } from "lucide-react";
 import axios from "axios";
+import { normalizarTexto, obtenerMensajeError } from "../../utils/validaciones";
 
 function SelectQuantity() {
 
     const navigate = useNavigate();
 
     const clvUsuario = localStorage.getItem("clvUsuario");
+    const [generando, setGenerando] = useState(false);
+    const [litrosSeleccionados, setLitrosSeleccionados] = useState(null);
 
     const seleccionarCantidad = async (litros) => {
+        if (generando) return;
+
+        const usuario = normalizarTexto(clvUsuario);
+        if (!usuario) {
+            alert("No fue posible identificar al usuario.");
+            return;
+        }
+
+        if (litros !== 1 && litros !== 1.5) {
+            alert("Solo se permiten 1 litro o 1.5 litros.");
+            return;
+        }
+
+        setGenerando(true);
+        setLitrosSeleccionados(litros);
 
         try {
 
             await axios.post(
                 `${import.meta.env.VITE_API_URL}/api/sesionqr/generar`,
                 {
-                    clvUsuario,
+                    clvUsuario: usuario,
                     litros
                 }
             );
@@ -26,7 +45,12 @@ function SelectQuantity() {
 
             console.error(error);
 
-            alert("No fue posible generar la sesión.");
+            alert(obtenerMensajeError(error, "No fue posible generar la sesión."));
+
+        } finally {
+
+            setGenerando(false);
+            setLitrosSeleccionados(null);
 
         }
 
@@ -34,7 +58,7 @@ function SelectQuantity() {
 
     return (
 
-        <div className="min-h-screen bg-gradient-to-b from-green-50 to-slate-100">
+        <div className="min-h-screen bg-linear-to-b from-green-50 to-slate-100">
 
             <div className="bg-green-700 text-white p-6 rounded-b-3xl shadow-lg">
 
@@ -58,8 +82,9 @@ function SelectQuantity() {
                 <button
 
                     onClick={() => seleccionarCantidad(1)}
+                    disabled={generando}
 
-                    className="bg-white w-full rounded-3xl shadow-lg p-8 hover:scale-105 transition"
+                    className="bg-white w-full rounded-3xl shadow-lg p-8 hover:scale-105 transition disabled:opacity-60 disabled:hover:scale-100"
 
                 >
 
@@ -70,7 +95,7 @@ function SelectQuantity() {
 
                     <h2 className="text-3xl font-bold mt-4">
 
-                        1 Litro
+                        {generando && litrosSeleccionados === 1 ? "Generando QR..." : "1 Litro"}
 
                     </h2>
 
@@ -79,8 +104,9 @@ function SelectQuantity() {
                 <button
 
                     onClick={() => seleccionarCantidad(1.5)}
+                    disabled={generando}
 
-                    className="bg-white w-full rounded-3xl shadow-lg p-8 hover:scale-105 transition"
+                    className="bg-white w-full rounded-3xl shadow-lg p-8 hover:scale-105 transition disabled:opacity-60 disabled:hover:scale-100"
 
                 >
 
@@ -91,7 +117,7 @@ function SelectQuantity() {
 
                     <h2 className="text-3xl font-bold mt-4">
 
-                        1.5 Litros
+                        {generando && litrosSeleccionados === 1.5 ? "Generando QR..." : "1.5 Litros"}
 
                     </h2>
 

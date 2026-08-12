@@ -4,12 +4,47 @@ import java.time.LocalDateTime;
 
 public class SesionResponse {
 
+    private boolean success = true;
+    private String mensaje;
+    private LocalDateTime timestamp = LocalDateTime.now();
     private String tokenQR;
     private Double litros;
     private LocalDateTime fechaExpiracion;
     private String estado;
 
     public SesionResponse() {
+    }
+
+    public boolean isSuccess() {
+        return success;
+    }
+
+    public void setSuccess(boolean success) {
+        this.success = success;
+    }
+
+    public String getMensaje() {
+        return mensaje;
+    }
+
+    public void setMensaje(String mensaje) {
+        this.mensaje = mensaje;
+    }
+
+    public String getMessage() {
+        return mensaje;
+    }
+
+    public void setMessage(String message) {
+        this.mensaje = message;
+    }
+
+    public LocalDateTime getTimestamp() {
+        return timestamp;
+    }
+
+    public void setTimestamp(LocalDateTime timestamp) {
+        this.timestamp = timestamp;
     }
 
     public String getTokenQR() {

@@ -22,7 +22,7 @@ public class RegistroConsumo {
     @Column(length = 10, nullable = false)
     private String clvDispensador;
 
-    @Column(length = 10, nullable = false)
+    @Column(length = 10, nullable = false, unique = true)
     private String clvSesion;
 
     @Column(nullable = false)

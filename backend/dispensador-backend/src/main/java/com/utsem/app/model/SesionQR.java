@@ -12,7 +12,7 @@ public class SesionQR {
     @Column(length = 10)
     private String clvSesion;
 
-    @Column(length = 100, nullable = false)
+    @Column(length = 100, nullable = false, unique = true)
     private String tokenQR;
 
     @Column(nullable = false)

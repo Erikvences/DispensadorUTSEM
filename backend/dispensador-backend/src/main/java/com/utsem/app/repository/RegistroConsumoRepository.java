@@ -2,6 +2,7 @@ package com.utsem.app.repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -10,6 +11,10 @@ import com.utsem.app.dto.HistorialConsumoDTO;
 import com.utsem.app.model.RegistroConsumo;
 
 public interface RegistroConsumoRepository extends JpaRepository<RegistroConsumo, String> {
+
+	Optional<RegistroConsumo> findByClvSesion(String clvSesion);
+
+	boolean existsByClvSesion(String clvSesion);
 
 	// ====================================================
 	// HISTORIAL
@@ -168,5 +173,30 @@ public interface RegistroConsumoRepository extends JpaRepository<RegistroConsumo
 
 			""")
 	List<Object[]> obtenerGraficaAnio(int anio);
+	
+	@Query("""
+			SELECT
+
+			CONCAT(
+			u.nombreusu,' ',
+			u.apepatusu,' ',
+			COALESCE(u.apematusu,'')
+			),
+
+			r.litrosReales,
+
+			r.fecha,
+
+			r.hora
+
+			FROM RegistroConsumo r
+
+			JOIN Usuario u
+			ON u.clvUsuario = r.clvUsuario
+
+			ORDER BY r.fecha DESC,
+			r.hora DESC
+			""")
+			List<Object[]> obtenerUltimaActividad();
 
 }

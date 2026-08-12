@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { ArrowLeft, Eye, EyeOff, Lock } from "lucide-react";
+import { normalizarTexto, validarContrasena, obtenerMensajeError } from "../../utils/validaciones";
 
 function ChangePassword() {
 
@@ -19,43 +20,41 @@ function ChangePassword() {
     const [mostrarConfirmar, setMostrarConfirmar] = useState(false);
 
     const [loading, setLoading] = useState(false);
+    const [errores, setErrores] = useState({});
+
+    function validarFormulario() {
+        const siguienteErrores = {};
+        const actual = normalizarTexto(passwordActual);
+        const nueva = normalizarTexto(passwordNueva);
+        const confirmar = normalizarTexto(confirmarPassword);
+
+        if (!actual) siguienteErrores.passwordActual = "Ingresa tu contraseña actual.";
+        if (!nueva) siguienteErrores.passwordNueva = "Ingresa la nueva contraseña.";
+        else {
+            const error = validarContrasena(nueva);
+            if (error) siguienteErrores.passwordNueva = error;
+            else if (nueva === actual) siguienteErrores.passwordNueva = "La nueva contraseña debe ser diferente.";
+        }
+        if (!confirmar) siguienteErrores.confirmarPassword = "Confirma la nueva contraseña.";
+        else if (nueva && confirmar && nueva !== confirmar) siguienteErrores.confirmarPassword = "Las contraseñas no coinciden.";
+
+        setErrores(siguienteErrores);
+        return Object.keys(siguienteErrores).length === 0;
+    }
+
+    function manejarCambio(campo, valor) {
+        const setters = {
+            passwordActual: setPasswordActual,
+            passwordNueva: setPasswordNueva,
+            confirmarPassword: setConfirmarPassword
+        };
+        setters[campo](valor);
+        setErrores((prev) => ({ ...prev, [campo]: "" }));
+    }
 
     async function cambiarPassword() {
-
-        if (
-            passwordActual === "" ||
-            passwordNueva === "" ||
-            confirmarPassword === ""
-        ) {
-
-            alert("Completa todos los campos.");
-
+        if (!validarFormulario()) {
             return;
-
-        }
-
-        if (passwordNueva.length < 8) {
-
-            alert("La nueva contraseña debe tener mínimo 8 caracteres.");
-
-            return;
-
-        }
-
-        if (passwordNueva !== confirmarPassword) {
-
-            alert("Las contraseñas no coinciden.");
-
-            return;
-
-        }
-
-        if (passwordNueva === passwordActual) {
-
-            alert("La nueva contraseña debe ser diferente a la actual.");
-
-            return;
-
         }
 
         try {
@@ -70,17 +69,17 @@ function ChangePassword() {
 
                     clvUsuario,
 
-                    passwordActual,
+                    passwordActual: normalizarTexto(passwordActual),
 
-                    passwordNueva,
+                    passwordNueva: normalizarTexto(passwordNueva),
 
-                    confirmarPassword
+                    confirmarPassword: normalizarTexto(confirmarPassword)
 
                 }
 
             );
 
-            alert(response.data.mensaje);
+            alert(response.data.mensaje || "Contraseña actualizada correctamente.");
 
             localStorage.clear();
 
@@ -88,15 +87,7 @@ function ChangePassword() {
 
         } catch (error) {
 
-            if (error.response) {
-
-                alert(error.response.data.mensaje);
-
-            } else {
-
-                alert("No fue posible conectar con el servidor.");
-
-            }
+            alert(obtenerMensajeError(error, "No fue posible conectar con el servidor."));
 
         } finally {
 
@@ -108,7 +99,7 @@ function ChangePassword() {
 
     return (
 
-        <div className="min-h-screen bg-gradient-to-b from-green-50 to-slate-100">
+        <div className="min-h-screen bg-linear-to-b from-green-50 to-slate-100">
 
             <div className="bg-green-700 text-white p-6 rounded-b-3xl shadow-lg">
 
@@ -135,7 +126,7 @@ function ChangePassword() {
 
             <div className="flex justify-center mt-10">
 
-                <div className="bg-white shadow-xl rounded-3xl p-8 w-[450px]">
+                <div className="bg-white shadow-xl rounded-3xl p-8 w-112.5">
 
                     <div className="flex justify-center mb-6">
 
@@ -160,12 +151,16 @@ function ChangePassword() {
 
                             type={mostrarActual ? "text" : "password"}
 
-                            className="w-full border rounded-xl p-3 pr-12"
+                            className={`w-full border rounded-xl p-3 pr-12 ${errores.passwordActual ? "border-red-500" : "border-gray-300"}`}
 
                             value={passwordActual}
 
                             onChange={(e) =>
-                                setPasswordActual(e.target.value)
+                                manejarCambio("passwordActual", e.target.value)
+                            }
+
+                            onBlur={(e) =>
+                                manejarCambio("passwordActual", e.target.value)
                             }
 
                         />
@@ -195,6 +190,7 @@ function ChangePassword() {
                         </button>
 
                     </div>
+                    {errores.passwordActual ? <p className="text-red-600 text-sm -mt-2.5 mb-3">{errores.passwordActual}</p> : null}
 
                     {/* NUEVA */}
 
@@ -210,12 +206,16 @@ function ChangePassword() {
 
                             type={mostrarNueva ? "text" : "password"}
 
-                            className="w-full border rounded-xl p-3 pr-12"
+                            className={`w-full border rounded-xl p-3 pr-12 ${errores.passwordNueva ? "border-red-500" : "border-gray-300"}`}
 
                             value={passwordNueva}
 
                             onChange={(e) =>
-                                setPasswordNueva(e.target.value)
+                                manejarCambio("passwordNueva", e.target.value)
+                            }
+
+                            onBlur={(e) =>
+                                manejarCambio("passwordNueva", e.target.value)
                             }
 
                         />
@@ -245,6 +245,7 @@ function ChangePassword() {
                         </button>
 
                     </div>
+                    {errores.passwordNueva ? <p className="text-red-600 text-sm -mt-2.5 mb-3">{errores.passwordNueva}</p> : null}
 
                     {/* CONFIRMAR */}
 
@@ -260,12 +261,16 @@ function ChangePassword() {
 
                             type={mostrarConfirmar ? "text" : "password"}
 
-                            className="w-full border rounded-xl p-3 pr-12"
+                            className={`w-full border rounded-xl p-3 pr-12 ${errores.confirmarPassword ? "border-red-500" : "border-gray-300"}`}
 
                             value={confirmarPassword}
 
                             onChange={(e) =>
-                                setConfirmarPassword(e.target.value)
+                                manejarCambio("confirmarPassword", e.target.value)
+                            }
+
+                            onBlur={(e) =>
+                                manejarCambio("confirmarPassword", e.target.value)
                             }
 
                         />
@@ -295,6 +300,7 @@ function ChangePassword() {
                         </button>
 
                     </div>
+                    {errores.confirmarPassword ? <p className="text-red-600 text-sm mt-2">{errores.confirmarPassword}</p> : null}
 
                     <button
 

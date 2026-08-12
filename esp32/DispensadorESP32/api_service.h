@@ -14,4 +14,16 @@ bool finalizarSesionQR(
     int pulsosSensor
 );
 
+bool pausarSesionQR(String tokenQR);
+
+bool reanudarSesionQR(String tokenQR);
+
+bool cancelarSesionQR(String tokenQR);
+
+bool actualizarNivelTanque(
+    float volumenActual
+);
+
+DispensadorStatus obtenerDispensador();
+
 #endif

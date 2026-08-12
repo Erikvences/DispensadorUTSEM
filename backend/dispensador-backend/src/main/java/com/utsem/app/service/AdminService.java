@@ -11,6 +11,7 @@ import com.utsem.app.model.Dispensador;
 import com.utsem.app.repository.DispensadorRepository;
 import com.utsem.app.repository.RegistroConsumoRepository;
 import com.utsem.app.repository.UsuarioRepository;
+import com.utsem.app.dto.UltimaActividadDTO;
 
 @Service
 public class AdminService {
@@ -30,58 +31,109 @@ public class AdminService {
 
     }
 
-    public DashboardAdminResponse obtenerDashboard(){
+    public DashboardAdminResponse obtenerDashboard() {
 
-        DashboardAdminResponse response =
-                new DashboardAdminResponse();
+        DashboardAdminResponse response = new DashboardAdminResponse();
 
         Dispensador dispensador =
                 dispensadorRepository.findById("DIS001").orElse(null);
 
-        if(dispensador != null){
+        if (dispensador != null) {
 
-            response.setVolumenActual(
-                    dispensador.getVolumenActual());
+            double volumenActual = sanitizarDouble(dispensador.getVolumenActual());
+            double capacidadTanque = sanitizarDouble(dispensador.getCapacidadLitros());
 
-            response.setCapacidadTanque(
-                    dispensador.getCapacidadLitros());
+            response.setVolumenActual(volumenActual);
+
+            response.setCapacidadTanque(capacidadTanque);
+
+            int porcentaje = capacidadTanque <= 0
+                    ? 0
+                    : (int) ((volumenActual * 100) / capacidadTanque);
+
+            response.setPorcentajeTanque(porcentaje);
+
+            response.setEstadoDispensador(dispensador.getEstado());
             
-            int porcentaje = (int) (
+            response.setFechaActualizacion(
 
-            	    (dispensador.getVolumenActual() * 100)
-
-            	    / dispensador.getCapacidadLitros()
+            	    dispensador.getFechaActualizacion()
 
             	);
 
-            	response.setPorcentajeTanque(porcentaje);
+            // =============================
+            // Alertas automáticas
+            // =============================
 
-            response.setEstadoDispensador(
-                    dispensador.getEstado());
+            long alertas = 0;
+
+            if ("NIVEL_BAJO".equals(dispensador.getEstado())) {
+
+                alertas++;
+
+            }
+
+            if ("SIN_AGUA".equals(dispensador.getEstado())) {
+
+                alertas++;
+
+            }
+
+            response.setAlertas(alertas);
 
         }
 
         response.setTotalUsuarios(
-                usuarioRepository.count());
 
-        LocalDate hoy = LocalDate.now();
-
-        Double litros =
-                registroRepository.obtenerLitros(hoy, hoy);
-
-        Long llenados =
-                registroRepository.obtenerLlenados(hoy, hoy);
-
-        response.setLlenadosHoy(
-
-            llenados == null ? 0 : llenados
+                usuarioRepository.count()
 
         );
 
-        response.setLitrosHoy(
-                litros == null ? 0 : litros);
+        LocalDate hoy = LocalDate.now();
 
-        response.setAlertas(0L);
+        response.setLitrosHoy(
+
+                sanitizarDouble(
+
+                        registroRepository.obtenerLitros(hoy, hoy)
+
+                )
+
+        );
+
+        response.setLlenadosHoy(
+
+                sanitizarLong(
+
+                        registroRepository.obtenerLlenados(hoy, hoy)
+
+                )
+
+        );
+
+        // =============================
+        // Última actividad
+        // =============================
+
+        List<Object[]> actividad = registroRepository.obtenerUltimaActividad();
+
+        if (!actividad.isEmpty()) {
+
+            Object[] fila = actividad.get(0);
+
+            UltimaActividadDTO ultima = new UltimaActividadDTO();
+
+            ultima.setNombreUsuario((String) fila[0]);
+
+            ultima.setLitros(((Number) fila[1]).doubleValue());
+
+            ultima.setFecha((LocalDate) fila[2]);
+
+            ultima.setHora((java.time.LocalTime) fila[3]);
+
+            response.setUltimaActividad(ultima);
+
+        }
 
         return response;
 
@@ -92,5 +144,19 @@ public class AdminService {
 
         return registroRepository.obtenerHistorial();
 
+    }
+
+    private double sanitizarDouble(Double valor) {
+        if (valor == null || !Double.isFinite(valor) || valor < 0) {
+            return 0.0;
+        }
+        return valor;
+    }
+
+    private long sanitizarLong(Long valor) {
+        if (valor == null || valor < 0) {
+            return 0L;
+        }
+        return valor;
     }
 }
