@@ -4,6 +4,7 @@ import WaterChart from "../../components/admin/WaterChart";
 import BottomNavAdmin from "../../components/admin/BottomNavAdmin";
 import { useState } from "react";
 import SideMenuAdmin from "../../components/admin/SideMenuAdmin";
+import NotificationBell from "../../components/admin/NotificationBell";
 
 import { useEffect } from "react";
 import adminService from "../../services/adminService";
@@ -69,6 +70,8 @@ if (!dashboard) {
         <div className="min-h-screen bg-linear-to-b from-green-50 to-slate-100">
 
             <HeaderAdmin />
+
+            <NotificationBell />
 
 <SideMenuAdmin
     open={menuOpen}

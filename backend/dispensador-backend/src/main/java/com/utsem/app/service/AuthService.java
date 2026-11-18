@@ -37,7 +37,7 @@ public class AuthService {
         if(usuarioOpt.isEmpty()){
 
             response.setSuccess(false);
-            response.setMensaje("Usuario no encontrado");
+            response.setMensaje("Usuario no encontrado.");
 
             return response;
 
@@ -50,7 +50,7 @@ public class AuthService {
                 usuario.getContrasenausu())) {
 
             response.setSuccess(false);
-            response.setMensaje("Contraseña incorrecta");
+            response.setMensaje("Contraseña incorrecta.");
 
             return response;
 
@@ -60,7 +60,7 @@ public class AuthService {
                 .equalsIgnoreCase("ACTIVO")){
 
             response.setSuccess(false);
-            response.setMensaje("Usuario inactivo");
+            response.setMensaje("Usuario inactivo.");
 
             return response;
 

@@ -103,9 +103,15 @@ function Login() {
 
             <div className="bg-white rounded-2xl shadow-xl p-10 w-96">
 
-                <h1 className="text-3xl font-bold text-center text-green-700">
+                <img
+                    src="/logo-utsem.png"
+                    alt="Logo UTSEM"
+                    className="mx-auto h-28 w-28 rounded-full object-cover"
+                />
 
-                    💧 Dispensador UTSEM
+                <h1 className="mt-4 text-3xl font-bold text-center text-green-700">
+
+                    Dispensador UTSEM
 
                 </h1>
 

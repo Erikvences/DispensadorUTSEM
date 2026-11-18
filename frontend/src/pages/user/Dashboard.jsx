@@ -3,12 +3,30 @@ import {
     QrCode,
     User,
     LogOut,
-    CircleCheckBig
+    CircleCheckBig,
+    TriangleAlert,
+    MapPin,
+    Ban,
+    UserCheck,
+    CalendarDays,
+    Hash,
+    ChevronRight,
+    History,
+    AlertCircle
 } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState, useRef } from "react";
 import axios from "axios";
+
+
+const CUENTA_BLOQUEADA = false;
+
+const consumo = [
+    { titulo: "Litros consumidos", valor: "39.50 L", icono: Droplets },
+    { titulo: "Dispensaciones", valor: "32", icono: Hash },
+    { titulo: "Última dispensación", valor: "15/07/2026", icono: CalendarDays }
+];
 
 function Dashboard() {
 
@@ -16,9 +34,15 @@ function Dashboard() {
 
     const nombre = localStorage.getItem("nombre");
     const clvUsuario = localStorage.getItem("clvUsuario");
+    const rol = localStorage.getItem("rol");
+
+    // Detección correcta: el rol es "ROL003" (no contiene la palabra "visitante")
+    const esVisitante = rol === "ROL003";
 
     const [tieneQR, setTieneQR] = useState(false);
     const [dispensador, setDispensador] = useState(null);
+    const [autorizacionVisitanteUsada, setAutorizacionVisitanteUsada] = useState(false);
+    const [cargandoAutorizacion, setCargandoAutorizacion] = useState(esVisitante);
     const timeoutRef = useRef(null);
 
     const fecha = new Date().toLocaleDateString("es-MX", {
@@ -28,93 +52,84 @@ function Dashboard() {
         year: "numeric"
     });
 
-   useEffect(() => {
-
-    verificarSesion();
-
-    return () => {
-
-        if (timeoutRef.current) {
-
-            clearTimeout(timeoutRef.current);
-
-        }
-
-    };
-
-}, []);
-
     async function verificarSesion() {
 
-    try {
+        try {
 
-        const response = await axios.get(
-            `${import.meta.env.VITE_API_URL}/api/sesionqr/activa/${clvUsuario}`
-        );
+            const response = await axios.get(
+                `${import.meta.env.VITE_API_URL}/api/sesionqr/activa/${clvUsuario}`
+            );
 
-        // Si no hay contenido (204)
-        if (!response.data) {
-
-            setTieneQR(false);
-            return;
-
-        }
-
-        setTieneQR(true);
-
-        const fechaExpiracion = new Date(response.data.fechaExpiracion);
-
-        const tiempoRestante =
-            fechaExpiracion.getTime() - Date.now();
-
-        if (timeoutRef.current) {
-
-            clearTimeout(timeoutRef.current);
-
-        }
-
-        if (tiempoRestante > 0) {
-
-            timeoutRef.current = setTimeout(() => {
+            // Si no hay contenido (204)
+            if (!response.data) {
 
                 setTieneQR(false);
+                return;
 
-            }, tiempoRestante);
+            }
+
+            setTieneQR(true);
+
+            const fechaExpiracion = new Date(response.data.fechaExpiracion);
+
+            const tiempoRestante =
+                fechaExpiracion.getTime() - Date.now();
+
+            if (timeoutRef.current) {
+
+                clearTimeout(timeoutRef.current);
+
+            }
+
+            if (tiempoRestante > 0) {
+
+                timeoutRef.current = setTimeout(() => {
+
+                    setTieneQR(false);
+
+                }, tiempoRestante);
+
+            }
+
+        } catch {
+
+            setTieneQR(false);
 
         }
 
-    } catch (error) {
-
-        setTieneQR(false);
-
     }
-
-}
 
     async function irAlQR() {
 
-    try {
-
-        const response = await axios.get(
-            `${import.meta.env.VITE_API_URL}/api/sesionqr/activa/${clvUsuario}`
-        );
-
-        if (!response.data) {
-
-            navigate("/select-quantity");
+        // Si es visitante y ya consumió su autorización, no puede generar otro QR
+        if (esVisitante && autorizacionVisitanteUsada) {
             return;
+        }
+
+        const rutaNuevaSesion = esVisitante ? "/visitor-info" : "/select-quantity";
+
+        try {
+
+            const response = await axios.get(
+                `${import.meta.env.VITE_API_URL}/api/sesionqr/activa/${clvUsuario}`
+            );
+
+            if (!response.data) {
+
+                navigate(rutaNuevaSesion);
+                return;
+
+            }
+
+            navigate("/qr");
+
+        } catch {
+
+            navigate(rutaNuevaSesion);
 
         }
 
-        navigate("/qr");
-
-    } catch (error) {
-
-        navigate("/select-quantity");
-
     }
-
-}
 
     function cerrarSesion() {
 
@@ -126,335 +141,461 @@ function Dashboard() {
 
     async function obtenerDispensador() {
 
-    try {
+        try {
 
-        const response = await axios.get(
-            `${import.meta.env.VITE_API_URL}/api/dispensador`
-        );
+            const response = await axios.get(
+                `${import.meta.env.VITE_API_URL}/api/dispensador`
+            );
 
-        setDispensador(response.data);
+            setDispensador(response.data);
 
-    } catch (error) {
+        } catch (error) {
 
-        console.log(error);
-
-    }
-
-}
-
-useEffect(() => {
-
-    verificarSesion();
-
-    obtenerDispensador();
-
-    return () => {
-
-        if (timeoutRef.current) {
-
-            clearTimeout(timeoutRef.current);
+            console.log(error);
 
         }
 
-    };
+    }
 
-}, []);
+    async function consultarAutorizacionVisitante() {
 
+        if (!esVisitante) {
+            setCargandoAutorizacion(false);
+            return;
+        }
 
-    return (
+        try {
 
-        <div className="min-h-screen bg-gradient-to-b from-green-50 to-slate-100">
+            const response = await axios.get(
+                `${import.meta.env.VITE_API_URL}/api/sesionqr/autorización-visitante/${clvUsuario}`
+            );
 
-            {/* Header */}
+            setAutorizacionVisitanteUsada(response.data.utilizada);
 
-            <div className="bg-green-700 text-white rounded-b-[40px] shadow-xl p-8">
+        } catch (error) {
 
-                <h1 className="text-3xl font-bold">
+            console.error("Error consultando autorización:", error);
 
-                     Dispensador UTSEM
+        } finally {
 
-                </h1>
+            setCargandoAutorizacion(false);
 
-                <p className="mt-3 text-lg">
-
-                    Hola, <strong>{nombre}</strong> 
-
-                </p>
-
-                <p className="opacity-80 text-sm">
-
-                    {fecha}
-
-                </p>
-
-            </div>
-
-            <div className="p-6">
-
-                {/* Estado */}
-
-                <div className="bg-white rounded-3xl shadow-md p-5 mb-5">
-
-                    <div className="flex items-center gap-4">
-
-                        <CircleCheckBig
-                            size={45}
-                            className="text-green-600"
-                        />
-
-                        <div>
-
-                           <h2 className="font-bold text-2xl">
-
-                                {dispensador?.estado}
-
-                            </h2>
-
-                            <p className="text-gray-500">
-
-                                {dispensador?.nombre}
-
-                            </p>
-
-                            <p className="text-gray-400 text-sm mt-1">
-
-                                📍 {dispensador?.ubicacion}
-
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                {/* Nivel */}
-
-                <div className="bg-white rounded-3xl shadow-md p-5 mb-5">
-
-                    <div className="flex items-center gap-4">
-
-                        <Droplets
-                            size={45}
-                            className="text-blue-500"
-                        />
-
-                        <div className="w-full">
-
-                            <div className="flex justify-between">
-
-                                <h2 className="font-bold text-lg">
-
-                                    Nivel del tanque
-
-                                </h2>
-
-                                <span className="font-bold text-green-700">
-
-                                   {
-
-                                    dispensador ?
-
-                                    Math.round(
-
-                                    (dispensador.volumenActual /
-
-                                    dispensador.capacidadLitros)
-
-                                    *100
-
-                                    )
-
-                                    :
-
-                                    0
-
-                                    }%
-                                </span>
-
-                            </div>
-
-                            <div className="w-full bg-gray-200 rounded-full h-4 mt-4">
-
-                                <div
-                                    className="bg-green-600 h-4 rounded-full"
-                                    style={{
-
-                                    width:
-
-                                    `${dispensador
-
-                                    ?
-
-                                    Math.round(
-
-                                    (dispensador.volumenActual /
-
-                                    dispensador.capacidadLitros)
-
-                                    *100
-
-                                    )
-
-                                    :
-
-                                    0}%`
-
-                                    }}
-                                />
-
-                            </div>
-                            <p className="text-sm text-gray-500 mt-3">
-
-    {dispensador?.volumenActual} / {dispensador?.capacidadLitros} Litros
-
-</p>
-<p className="text-xs text-gray-400 mt-1">
-
-    Última actualización: 
-
-    {
-
-        dispensador
-
-        ?
-
-        new Date(
-            dispensador.fechaActualizacion
-        ).toLocaleString()
-
-        :
-
-        "--"
+        }
 
     }
 
-</p>
+    useEffect(() => {
+
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        verificarSesion();
+
+        obtenerDispensador();
+
+        if (esVisitante) {
+            consultarAutorizacionVisitante();
+        } else {
+            setCargandoAutorizacion(false);
+        }
+
+        return () => {
+
+            if (timeoutRef.current) {
+
+                clearTimeout(timeoutRef.current);
+
+            }
+
+        };
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const porcentaje = dispensador && dispensador.capacidadLitros
+        ? Math.round((dispensador.volumenActual / dispensador.capacidadLitros) * 100)
+        : 0;
+
+    const nivelBajo = !!dispensador && porcentaje <= 20;
+
+    const estadoTexto = String(dispensador?.estado ?? "").toLowerCase();
+    const estadoAdvertencia = nivelBajo
+        || estadoTexto.includes("bajo")
+        || estadoTexto.includes("mantenimiento");
+
+    const bloqueado = CUENTA_BLOQUEADA;
+
+    return (
+
+        <div className="min-h-screen bg-linear-to-b from-green-50 to-white pb-10">
+
+            <div className="max-w-2xl mx-auto px-5 pt-6 space-y-5">
+
+                {/* Encabezado */}
+
+                <header className="flex items-center gap-4">
+
+                    <img
+                        src="/logo-utsem.png"
+                        alt="Logo UTSEM"
+                        className="h-14 w-14 rounded-full object-cover shadow-md border border-green-100"
+                    />
+
+                    <div className="min-w-0">
+
+                        <h1 className="text-2xl font-bold text-slate-800">
+
+                            Dispensador UTSEM
+
+                        </h1>
+
+                        <p className="text-slate-600">
+
+                            Hola, <strong>{nombre}</strong>
+
+                        </p>
+
+                        <p className="text-xs text-slate-400 capitalize">
+
+                            {fecha}
+
+                        </p>
+
+                    </div>
+
+                </header>
+
+                {esVisitante && (
+
+                    <>
+                        <section className="bg-white rounded-3xl shadow-md border border-green-100 p-5 flex items-center gap-4">
+
+                            <div className="w-12 h-12 shrink-0 rounded-full bg-green-100 flex items-center justify-center text-green-700">
+                                <UserCheck size={24} />
+                            </div>
+
+                            <div>
+                                <h2 className="font-semibold text-slate-800">Visitante</h2>
+                                {autorizacionVisitanteUsada ? (
+                                    <p className="text-sm text-green-600 font-medium">✓ Autorización utilizada</p>
+                                ) : (
+                                    <p className="text-sm text-slate-500">Autorización de una sesión</p>
+                                )}
+                            </div>
+
+                        </section>
+
+                        {autorizacionVisitanteUsada && (
+                            <div className="bg-green-50 border border-green-200 rounded-3xl p-6 flex gap-4">
+                                <CircleCheckBig className="text-green-600 shrink-0 mt-1" size={24} />
+                                <div>
+                                    <h3 className="font-bold text-green-800">Dispensación completada</h3>
+                                    <p className="text-green-700 text-sm mt-1">
+                                        Ya completaste la dispensación autorizada durante tu visita. Tu visita ha sido registrada correctamente.
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+                    </>
+
+                )}
+
+                {/* Estado del dispensador */}
+
+                <section className="bg-white rounded-3xl shadow-md border border-green-100 p-6">
+
+                    <h2 className="text-lg font-semibold text-slate-800">
+
+                        Estado del dispensador
+
+                    </h2>
+
+                    <div className="mt-4 flex items-center gap-4">
+
+                        <div className={`w-14 h-14 shrink-0 rounded-full flex items-center justify-center ${estadoAdvertencia ? "bg-yellow-100 text-yellow-600" : "bg-green-100 text-green-700"}`}>
+                            {estadoAdvertencia ? <TriangleAlert size={28} /> : <CircleCheckBig size={28} />}
+                        </div>
+
+                        <div className="min-w-0">
+
+                            <p className="text-xl font-bold text-slate-800">
+
+                                {dispensador?.estado ?? "--"}
+
+                            </p>
+
+                            <p className="text-slate-500">
+
+                                {dispensador?.nombre ?? "Dispensador UTSEM"}
+
+                            </p>
+
+                            <p className="text-sm text-slate-400 mt-1 flex items-center gap-1">
+
+                                <MapPin size={14} />
+
+                                {dispensador?.ubicacion}
+
+                            </p>
 
                         </div>
 
                     </div>
 
-                </div>
+                </section>
 
-                {/* Información */}
+                {/* Nivel del tanque */}
 
-                <div className="bg-blue-50 border border-blue-200 rounded-3xl p-5 mb-6">
+                <section className="bg-white rounded-3xl shadow-md border border-green-100 p-6">
 
-                    <h2 className="font-bold text-blue-800">
+                    <div className="flex items-center justify-between">
 
-                        📱 Estado del código QR
+                        <h2 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
 
-                    </h2>
+                            <Droplets size={22} className="text-green-700" />
 
-                    {
+                            Nivel del tanque
 
-                        tieneQR ?
+                        </h2>
 
-                            <p className="text-green-700 mt-2 font-semibold">
+                        <span className={`font-bold ${nivelBajo ? "text-yellow-600" : "text-green-700"}`}>
 
-                                ✅ Ya tienes un código QR activo.
-
-                            </p>
-
-                            :
-
-                            <p className="text-blue-700 mt-2">
-
-                                Aún no has generado un código QR.
-
-                            </p>
-
-                    }
-
-                </div>
-
-                {/* Botón principal */}
-
-                <button
-
-                    onClick={irAlQR}
-
-                    className="w-full bg-green-700 hover:bg-green-800 transition rounded-3xl p-6 text-white"
-
-                >
-
-                    <div className="flex justify-center items-center gap-3">
-
-                        <QrCode size={30} />
-
-                        <span className="text-xl font-bold">
-
-                            {tieneQR ? "Ver mi QR" : "Generar QR"}
+                            {porcentaje}% disponible
 
                         </span>
 
                     </div>
 
-                    <p className="text-green-100 mt-2 text-sm">
+                    <div className="w-full bg-gray-100 rounded-full h-4 mt-5 overflow-hidden">
 
-                        {
+                        <div
+                            className={`h-4 rounded-full transition-all ${nivelBajo ? "bg-yellow-400" : "bg-green-600"}`}
+                            style={{ width: `${porcentaje}%` }}
+                        />
 
-                            tieneQR ?
+                    </div>
 
-                                "Continúa con tu sesión actual."
+                    <p className="text-sm text-slate-500 mt-3">
 
-                                :
-
-                                "Autorizar una nueva dispensación."
-
-                        }
+                        {dispensador?.volumenActual ?? "--"} / {dispensador?.capacidadLitros ?? "--"} L
 
                     </p>
 
-                </button>
+                    {nivelBajo && (
 
-                {/* Acciones */}
+                        <div className="mt-4 flex items-center gap-2 rounded-2xl bg-yellow-50 text-yellow-700 p-3 text-sm font-medium">
 
-                <div className="grid grid-cols-2 gap-5 mt-8">
+                            <TriangleAlert size={18} />
+
+                            Nivel de agua bajo
+
+                        </div>
+
+                    )}
+
+                    <p className="text-xs text-slate-400 mt-3">
+
+                        Última actualización:{" "}
+
+                        {dispensador?.fechaActualizacion
+                            ? new Date(dispensador.fechaActualizacion).toLocaleString()
+                            : "--"}
+
+                    </p>
+
+                </section>
+
+                {/* Estado de mi QR */}
+
+                <section className="bg-white rounded-3xl shadow-md border border-green-100 p-6">
+
+                    <h2 className="text-lg font-semibold text-slate-800">
+
+                        {tieneQR ? "Código QR activo" : "Estado de mi código QR"}
+
+                    </h2>
+
+                    {tieneQR ? (
+
+                        <div className="mt-4 rounded-2xl bg-green-50 text-green-700 p-4 flex items-center gap-3">
+
+                            <CircleCheckBig size={24} />
+
+                            <p className="font-semibold">Ya tienes un código QR activo.</p>
+
+                        </div>
+
+                    ) : (
+
+                        <div className="mt-4">
+
+                            <p className="font-semibold text-slate-700">
+
+                                Aún no tienes un código QR activo.
+
+                            </p>
+
+                            <p className="text-sm text-slate-500 mt-1">
+
+                                Genera un código para autorizar una nueva dispensación.
+
+                            </p>
+
+                        </div>
+
+                    )}
 
                     <button
 
-onClick={() => navigate("/profile")}
+                        onClick={irAlQR}
 
-className="bg-white rounded-3xl shadow-md p-6 hover:shadow-xl transition"
+                        disabled={bloqueado || (esVisitante && autorizacionVisitanteUsada)}
 
->
+                        className="mt-5 w-full bg-green-700 hover:bg-green-800 active:scale-[0.99] transition rounded-3xl p-6 text-white shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
 
-<User
+                    >
 
-className="mx-auto text-green-700"
+                        <div className="flex justify-center items-center gap-3">
 
-size={45}
+                            <QrCode size={30} />
 
-/>
+                            <span className="text-xl font-bold">
 
-<p className="mt-4 font-semibold">
+                                {tieneQR ? "Ver mi QR" : "Generar QR"}
 
-Perfil
+                            </span>
 
-</p>
+                        </div>
 
-</button>
+                        <p className="text-green-100 mt-2 text-sm">
+
+                            {tieneQR
+                                ? "Continúa con tu sesión actual."
+                                : "Autorizar una nueva dispensación"}
+
+                        </p>
+
+                    </button>
+
+                </section>
+
+                {/* Mi consumo */}
+{/*
+                <section className="bg-white rounded-3xl shadow-md border border-green-100 p-6">
+
+                    <h2 className="text-lg font-semibold text-slate-800">Mi consumo</h2>
+
+                    <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+
+                        {consumo.map(({ titulo, valor, icono: Icono }) => (
+
+                            <div key={titulo} className="bg-green-50 rounded-2xl p-4">
+
+                                <div className="w-9 h-9 rounded-full bg-white flex items-center justify-center text-green-700">
+                                    <Icono size={18} />
+                                </div>
+
+                                <p className="text-xs text-slate-500 mt-3">{titulo}</p>
+
+                                <p className="text-xl font-bold text-slate-800 mt-1">{valor}</p>
+
+                            </div>
+
+                        ))}
+
+                    </div>
+
+                </section>*/}
+
+                {/* Estado de mi cuenta */}
+
+                <section className="bg-white rounded-3xl shadow-md border border-green-100 p-6">
+
+                    <h2 className="text-lg font-semibold text-slate-800">Estado de mi cuenta</h2>
+
+                    {bloqueado ? (
+
+                        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-red-50 text-red-600 p-4">
+
+                            <Ban size={24} className="shrink-0" />
+
+                            <div>
+                                <p className="font-semibold">Cuenta bloqueada</p>
+                                <p className="text-sm">Tu cuenta se encuentra temporalmente bloqueada.</p>
+                            </div>
+
+                        </div>
+
+                    ) : (
+
+                        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-green-50 text-green-700 p-4">
+
+                            <CircleCheckBig size={24} className="shrink-0" />
+
+                            <div>
+                                <p className="font-semibold">Cuenta activa</p>
+                                <p className="text-sm">Puedes utilizar el dispensador.</p>
+                            </div>
+
+                        </div>
+
+                    )}
+
+                </section>
+
+                {/* Acciones */}
+
+                <button
+
+                    onClick={() => navigate("/historial")}
+
+                    className="w-full bg-white rounded-3xl shadow-md border border-green-100 p-5 hover:bg-green-50 transition flex items-center justify-between"
+
+                >
+
+                    <span className="flex items-center gap-3 font-semibold text-slate-700">
+
+                        <History size={24} className="text-green-700" />
+
+                        Consultar cantidad de agua dispensada
+
+                    </span>
+
+                    <ChevronRight size={18} className="text-slate-400" />
+
+                </button>
+
+                <div className="grid grid-cols-2 gap-4">
+
+                    <button
+
+                        onClick={() => navigate("/profile")}
+
+                        className="bg-white rounded-3xl shadow-md border border-green-100 p-5 hover:bg-green-50 transition flex items-center justify-between"
+
+                    >
+
+                        <span className="flex items-center gap-3 font-semibold text-slate-700">
+
+                            <User size={24} className="text-green-700" />
+
+                            Perfil
+
+                        </span>
+
+                        <ChevronRight size={18} className="text-slate-400" />
+
+                    </button>
 
                     <button
 
                         onClick={cerrarSesion}
 
-                        className="bg-white rounded-3xl shadow-md p-6 hover:shadow-xl transition"
+                        className="bg-white rounded-3xl shadow-md border border-red-100 p-5 hover:bg-red-50 transition flex items-center gap-3 font-semibold text-red-600"
 
                     >
 
-                        <LogOut
-                            className="mx-auto text-red-600"
-                            size={45}
-                        />
+                        <LogOut size={24} />
 
-                        <p className="mt-4 font-semibold">
-
-                            Cerrar sesión
-
-                        </p>
+                        Cerrar sesión
 
                     </button>
 

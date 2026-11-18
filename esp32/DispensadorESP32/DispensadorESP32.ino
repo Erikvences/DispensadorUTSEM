@@ -143,7 +143,7 @@ switch (estado) {
 
 
             if (codigo != "") {
-                Serial.println("Entrando a validar QR...");
+                Serial.println("Iniciando la validación del código QR...");
 
 
 
@@ -160,7 +160,7 @@ delay(2000);
                     else
                         pulsosObjetivo = PULSOS_15L;
 
-                    pantallaMensaje("Qr valido");
+                    pantallaMensaje("QR válido");
 
                     delay(2000);
 
@@ -170,7 +170,7 @@ delay(2000);
 
                 } else {
 
-                    pantallaMensaje("QR invalido");
+                    pantallaMensaje("QR inválido");
 
                     delay(2000);
 
@@ -191,7 +191,7 @@ delay(2000);
         case ESPERANDO_BOTELLA: {
 
             if (detectada) {
-                pantallaMensaje("Botella detectada");
+                pantallaMensaje("Botella detectada.");
 
                 Serial.println("Botella detectada");
 
@@ -215,18 +215,18 @@ delay(2000);
 
             // Si se quita la botella, pausar
             if (!detectada) {
-                Serial.println("Botella retirada durante dispensado - Pausando");
+                Serial.println("Botella retirada durante el dispensado. Pausando...");
                 apagarBomba();
                 pausasSesion++;
                 pulsosAntesDepausa = obtenerPulsos();
 
                 if (pausasSesion >= 2) {
-                    Serial.println("Segunda retirada - Cancelando sesion");
+                    Serial.println("Segunda retirada. Cancelando la sesión...");
                     bool cancelada = cancelarSesionQR(sesionActual.tokenQR);
                     if (!cancelada) {
-                        Serial.println("No se pudo cancelar la sesion en el backend");
+                        Serial.println("No se pudo cancelar la sesión en el servidor.");
                     }
-                    pantallaMensaje("Sesion cancelada");
+                    pantallaMensaje("Sesión cancelada.");
                     delay(2000);
                     limpiarQR();
                     mostrandoNivel = false;
@@ -238,8 +238,8 @@ delay(2000);
 
                 tiempoInicioPausa = millis();
                 if (!pausarSesionQR(sesionActual.tokenQR)) {
-                    Serial.println("No se pudo pausar la sesion en el backend");
-                    pantallaMensaje("Error de servidor");
+                    Serial.println("No se pudo pausar la sesión en el servidor.");
+                    pantallaMensaje("Error del servidor.");
                     delay(2000);
                     estado = ESPERANDO_QR;
                     break;
@@ -255,7 +255,7 @@ delay(2000);
 
                 apagarBomba();
 
-                Serial.println("Llenado terminado");
+                Serial.println("Llenado terminado.");
 
                 // Tiempo en segundos
                 int tiempo = (int)((tiempoFin - tiempoInicio) / 1000);
@@ -306,10 +306,10 @@ actualizarNivelTanque(
 
             // Si se detecta botella de nuevo, reanudar
             if (detectada) {
-                Serial.println("Botella detectada - Reanudando dispensado");
+                Serial.println("Botella detectada. Reanudando el dispensado...");
                 if (!reanudarSesionQR(sesionActual.tokenQR)) {
-                    Serial.println("No se pudo reanudar la sesion en el backend");
-                    pantallaMensaje("Error de servidor");
+                    Serial.println("No se pudo reanudar la sesión en el servidor.");
+                    pantallaMensaje("Error del servidor.");
                     delay(2000);
                     break;
                 }
@@ -322,9 +322,9 @@ actualizarNivelTanque(
 
             // Si expira el timeout, cancelar
             if (tiempoTranscurrido >= TIEMPO_MAXIMO_PAUSA) {
-                Serial.println("Timeout en pausa - Cancelando sesion");
+                Serial.println("Tiempo de pausa agotado. Cancelando la sesión...");
                 cancelarSesionQR(sesionActual.tokenQR);
-                pantallaMensaje("Sesion cancelada");
+                pantallaMensaje("Sesión cancelada.");
                 delay(2000);
                 mostrandoNivel = false;
                 ultimoCambioPantalla = millis();
@@ -345,7 +345,7 @@ actualizarNivelTanque(
 
                 limpiarQR();
 
-                Serial.println("Botella retirada");
+                Serial.println("Botella retirada.");
 
                 mostrandoNivel = false;
                 ultimoCambioPantalla = millis();

@@ -14,9 +14,11 @@ import com.utsem.app.repository.DispensadorRepository;
 public class DispensadorService {
 
     private final DispensadorRepository repository;
+    private final NotificacionService notificacionService;
 
-    public DispensadorService(DispensadorRepository repository) {
+    public DispensadorService(DispensadorRepository repository, NotificacionService notificacionService) {
         this.repository = repository;
+        this.notificacionService = notificacionService;
     }
 
     public Dispensador obtenerDispensador() {
@@ -30,12 +32,12 @@ public class DispensadorService {
         Dispensador dispensador = repository
                 .findById("DIS001")
                 .orElseThrow(() ->
-                        new RuntimeException("Dispensador no encontrado"));
+                        new RuntimeException("Dispensador no encontrado."));
 
         // Evitar valores inválidos
         if (volumenActual == null) {
 
-            throw new RuntimeException("El volumen es obligatorio");
+            throw new RuntimeException("El volumen es obligatorio.");
 
         }
 
@@ -51,6 +53,7 @@ public class DispensadorService {
 
         }
 
+        String estadoAnterior = dispensador.getEstado();
         dispensador.setVolumenActual(volumenActual);
 
         // ============================
@@ -88,6 +91,7 @@ public class DispensadorService {
         dispensador.setFechaActualizacion(LocalDateTime.now());
 
         repository.save(dispensador);
+        notificacionService.crearAlCambiarEstado(estadoAnterior, dispensador.getEstado());
 
     }
 
@@ -96,6 +100,7 @@ public class DispensadorService {
         Dispensador dispensador = repository.findByIdForUpdate("DIS001").orElse(null);
         if (dispensador == null) return null;
 
+        String estadoAnterior = dispensador.getEstado();
         dispensador.setNombre(request.getNombre());
         dispensador.setUbicacion(request.getUbicacion());
         dispensador.setCapacidadLitros(request.getCapacidadLitros());
@@ -103,6 +108,7 @@ public class DispensadorService {
         // No modificar volumenActual ni fechaActualizacion
 
         repository.save(dispensador);
+        notificacionService.crearAlCambiarEstado(estadoAnterior, dispensador.getEstado());
 
         DispensadorResponse resp = new DispensadorResponse();
         resp.setNombre(dispensador.getNombre());

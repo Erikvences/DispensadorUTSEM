@@ -110,7 +110,7 @@ function GenerateQR() {
 
     return (
 
-        <div className="min-h-screen bg-gradient-to-b from-green-50 to-slate-100">
+        <div className="min-h-screen bg-linear-to-b from-green-50 to-slate-100">
 
             <div className="bg-green-700 text-white p-6 rounded-b-3xl shadow-lg">
 
@@ -209,7 +209,7 @@ function GenerateQR() {
 
                             <h2 className="text-center text-3xl font-bold text-red-600">
 
-                                QR Expirado
+                                QR expirado
 
                             </h2>
 

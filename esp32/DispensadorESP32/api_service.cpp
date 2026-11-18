@@ -19,7 +19,7 @@ bool probarConexion() {
 
   int codigo = http.GET();
 
-  Serial.print("Codigo HTTP: ");
+  Serial.print("Código HTTP: ");
   Serial.println(codigo);
 
   if (codigo > 0) {
@@ -58,7 +58,7 @@ ValidacionQR validarQR(String tokenQR) {
 
   int codigo = http.POST(body);
 
-  Serial.print("Codigo HTTP: ");
+  Serial.print("Código HTTP: ");
   Serial.println(codigo);
 
   if (codigo > 0) {
@@ -80,7 +80,7 @@ ValidacionQR validarQR(String tokenQR) {
   } else {
 
     resultado.success = false;
-    resultado.mensaje = "Sin conexion";
+    resultado.mensaje = "Sin conexión";
     resultado.litros = 0;
   }
 
@@ -122,7 +122,7 @@ bool finalizarSesionQR(
 
   int codigo = http.POST(body);
 
-  Serial.print("Codigo HTTP: ");
+  Serial.print("Código HTTP: ");
   Serial.println(codigo);
 
   String respuesta = http.getString();
@@ -131,7 +131,7 @@ bool finalizarSesionQR(
 
   if (codigo == 200) {
 
-    Serial.println("Sesion finalizada correctamente");
+    Serial.println("Sesión finalizada correctamente.");
 
     http.end();
 
@@ -168,12 +168,12 @@ bool actualizarNivelTanque(float volumenActual) {
 
     int codigo = http.PUT(body);
 
-    Serial.print("Codigo HTTP: ");
+    Serial.print("Código HTTP: ");
     Serial.println(codigo);
 
     if (codigo == 200) {
 
-        Serial.println("Nivel actualizado.");
+        Serial.println("Nivel actualizado correctamente.");
 
         http.end();
 
@@ -209,7 +209,7 @@ DispensadorStatus obtenerDispensador() {
     http.begin(url);
     int codigo = http.GET();
 
-    Serial.print("Codigo HTTP dispensador: ");
+    Serial.print("Código HTTP del dispensador: ");
     Serial.println(codigo);
 
     if (codigo == 200) {
@@ -225,7 +225,7 @@ DispensadorStatus obtenerDispensador() {
             status.estado = doc["estado"].as<String>();
             status.nombre = doc["nombre"].as<String>();
         } else {
-            Serial.print("JSON parse error: ");
+            Serial.print("Error al analizar el JSON: ");
             Serial.println(error.c_str());
         }
     }
@@ -241,17 +241,17 @@ bool pausarSesionQR(String tokenQR) {
   http.begin(url);
   http.addHeader("Content-Type", "application/json");
   String body = "{\"tokenQR\":\"" + tokenQR + "\"}";
-  Serial.print("Pausando sesion: ");
+  Serial.print("Pausando sesión: ");
   Serial.println(body);
   int codigo = http.POST(body);
   String respuesta = http.getString();
   Serial.println(respuesta);
   if (codigo == 200) {
-    Serial.println("Sesion pausada.");
+    Serial.println("Sesión pausada.");
     http.end();
     return true;
   }
-  Serial.print("Error al pausar: ");
+  Serial.print("Error al pausar la sesión: ");
   Serial.println(codigo);
   http.end();
   return false;
@@ -263,17 +263,17 @@ bool reanudarSesionQR(String tokenQR) {
   http.begin(url);
   http.addHeader("Content-Type", "application/json");
   String body = "{\"tokenQR\":\"" + tokenQR + "\"}";
-  Serial.print("Reanudando sesion: ");
+  Serial.print("Reanudando sesión: ");
   Serial.println(body);
   int codigo = http.POST(body);
   String respuesta = http.getString();
   Serial.println(respuesta);
   if (codigo == 200) {
-    Serial.println("Sesion reanudada.");
+    Serial.println("Sesión reanudada.");
     http.end();
     return true;
   }
-  Serial.print("Error al reanudar: ");
+  Serial.print("Error al reanudar la sesión: ");
   Serial.println(codigo);
   http.end();
   return false;
@@ -292,17 +292,17 @@ bool cancelarSesionQR(String tokenQR) {
     "\"pulsosSensor\":0,"
     "\"estado\":\"CANCELADA\""
     "}";
-  Serial.print("Cancelando sesion: ");
+  Serial.print("Cancelando sesión: ");
   Serial.println(body);
   int codigo = http.POST(body);
   String respuesta = http.getString();
   Serial.println(respuesta);
   if (codigo == 200) {
-    Serial.println("Sesion cancelada.");
+    Serial.println("Sesión cancelada.");
     http.end();
     return true;
   }
-  Serial.print("Error al cancelar: ");
+  Serial.print("Error al cancelar la sesión: ");
   Serial.println(codigo);
   http.end();
   return false;

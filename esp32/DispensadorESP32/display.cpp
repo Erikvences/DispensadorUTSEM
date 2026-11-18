@@ -65,7 +65,7 @@ void pantallaEsperandoQR(){
   tft.println("Escanee su QR para iniciar");
   tft.setTextColor(THEME_ACC);
   tft.setCursor(20, 140);
-  tft.println("Mantenga el codigo frente al lector");
+  tft.println("Mantenga el código frente al lector");
   tft.setFont();
 
 }
@@ -79,9 +79,9 @@ void pantallaNivelTanque(float volumenActual, float capacidad, String estado){
 
   if (volumenActual < 0 || capacidad <= 0) {
     tft.setCursor(20, 100);
-    tft.println("No hay datos de nivel disponibles");
+    tft.println("No hay datos de nivel disponibles.");
     tft.setCursor(20, 130);
-    tft.println("Verifique conexion al servidor");
+    tft.println("Verifique la conexión al servidor.");
     tft.setFont();
     return;
   }

@@ -190,7 +190,7 @@ public class UsuarioService {
         repository.save(usuario);
 
         response.setSuccess(true);
-        response.setMensaje("Contrasena actualizada correctamente.");
+        response.setMensaje("Contraseña actualizada correctamente.");
 
         return response;
     }

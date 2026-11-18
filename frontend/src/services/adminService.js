@@ -16,10 +16,18 @@ const updateDispensador = (payload) => {
     return axios.put(`${API}/api/dispensador`, payload);
 };
 
+const notifications = () => {
+    return axios.get(`${API}/api/notificaciones`);
+};
+
+const markNotificationRead = (id) => {
+    return axios.put(`${API}/api/notificaciones/${id}/leer`);
+};
+
 export default {
 
     dashboard
 
-    , getDispensador, updateDispensador
+    , getDispensador, updateDispensador, notifications, markNotificationRead
 
 };

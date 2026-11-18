@@ -127,7 +127,7 @@ function Register() {
                 </h1>
 
                 <p className="opacity-90 mt-2">
-                    Registrate para utilizar el dispensador.
+                    Regístrate para utilizar el dispensador.
                 </p>
 
             </div>
@@ -189,7 +189,7 @@ function Register() {
 
                         <div>
                             <label className="font-semibold">
-                                Matricula
+                                Matrícula
                             </label>
                             <input
                                 className={`w-full border rounded-xl p-3 mt-2 ${errores.matriculausu ? "border-red-500" : "border-gray-300"}`}
@@ -203,7 +203,7 @@ function Register() {
 
                         <div>
                             <label className="font-semibold">
-                                Contrasena
+                                Contraseña
                             </label>
                             <div className="relative mt-2">
                                 <input
@@ -226,7 +226,7 @@ function Register() {
 
                         <div>
                             <label className="font-semibold">
-                                Confirmar contrasena
+                                Confirmar contraseña
                             </label>
                             <div className="relative mt-2">
                                 <input

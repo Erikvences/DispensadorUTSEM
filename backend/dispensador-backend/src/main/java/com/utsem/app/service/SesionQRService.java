@@ -40,13 +40,16 @@ public class SesionQRService {
     private final DispensadorRepository dispensadorRepository;
     private final RegistroConsumoRepository registroConsumoRepository;
     private final UsuarioRepository usuarioRepository;
+        private final NotificacionService notificacionService;
 
     public SesionQRService(SesionQRRepository repository, DispensadorRepository dispensadorRepository,
-            RegistroConsumoRepository registroConsumoRepository, UsuarioRepository usuarioRepository) {
+            RegistroConsumoRepository registroConsumoRepository, UsuarioRepository usuarioRepository,
+            NotificacionService notificacionService) {
         this.repository = repository;
         this.dispensadorRepository = dispensadorRepository;
         this.registroConsumoRepository = registroConsumoRepository;
         this.usuarioRepository = usuarioRepository;
+        this.notificacionService = notificacionService;
     }
 
     @Transactional
@@ -126,10 +129,10 @@ public class SesionQRService {
 
         repository.save(nueva);
 
-        SesionResponse response = sesionOk("Codigo QR generado correctamente.");
+        SesionResponse response = sesionOk("Código QR generado correctamente.");
         llenarSesionResponse(response, nueva);
         if (avisoNivelBajo) {
-            response.setMensaje(response.getMensaje() + " ADVERTENCIA: Nivel del tanque bajo (NIVEL_BAJO). Puede que no se llene completamente.");
+            response.setMensaje(response.getMensaje() + " Advertencia: el nivel del tanque es bajo (NIVEL_BAJO). Es posible que no se llene completamente.");
         }
         return response;
     }
@@ -150,7 +153,7 @@ public class SesionQRService {
             return null;
         }
 
-        SesionResponse response = sesionOk("Sesion activa encontrada.");
+        SesionResponse response = sesionOk("Sesión activa encontrada.");
         llenarSesionResponse(response, actual);
         return response;
     }
@@ -169,7 +172,7 @@ public class SesionQRService {
 
         if (sesion.isEmpty()) {
             response.setSuccess(false);
-            response.setMensaje("QR no encontrado.");
+            response.setMensaje("No se encontró el código QR.");
             return response;
         }
 
@@ -177,7 +180,7 @@ public class SesionQRService {
 
         if (!usuarioRepository.existsById(actual.getClvUsuario())) {
             response.setSuccess(false);
-            response.setMensaje("El usuario asociado al QR no existe.");
+            response.setMensaje("El usuario asociado al código QR no existe.");
             return response;
         }
 
@@ -190,14 +193,14 @@ public class SesionQRService {
 
         if ("EN_PROCESO".equals(actual.getEstado())) {
             response.setSuccess(false);
-            response.setMensaje("Esta sesion ya esta en proceso.");
+            response.setMensaje("Esta sesión ya está en proceso.");
             response.setEstado(actual.getEstado());
             return response;
         }
 
         if ("UTILIZADA".equals(actual.getEstado())) {
             response.setSuccess(false);
-            response.setMensaje("Este QR ya fue utilizado.");
+            response.setMensaje("Este código QR ya fue utilizado.");
             response.setEstado(actual.getEstado());
             return response;
         }
@@ -230,7 +233,7 @@ public class SesionQRService {
         repository.save(actual);
 
         response.setSuccess(true);
-        response.setMensaje("QR valido. Coloque su botella.");
+            response.setMensaje("Código QR válido. Coloque su botella.");
         response.setTokenQR(actual.getTokenQR());
         response.setLitros(actual.getLitros());
         response.setEstado(actual.getEstado());
@@ -251,7 +254,7 @@ public class SesionQRService {
 
         if (!datosFinalizacionValidos(request)) {
             response.setSuccess(false);
-            response.setMensaje("Datos de dispensacion invalidos.");
+            response.setMensaje("Los datos de dispensación no son válidos.");
             return response;
         }
 
@@ -259,7 +262,7 @@ public class SesionQRService {
 
         if (sesion.isEmpty()) {
             response.setSuccess(false);
-            response.setMensaje("Sesion QR no encontrada.");
+            response.setMensaje("No se encontró la sesión del código QR.");
             return response;
         }
 
@@ -268,7 +271,7 @@ public class SesionQRService {
         Optional<RegistroConsumo> registroExistente = registroConsumoRepository.findByClvSesion(actual.getClvSesion());
         if (registroExistente.isPresent()) {
             response.setSuccess(false);
-            response.setMensaje("El consumo ya fue registrado.");
+            response.setMensaje("El consumo ya está registrado.");
             response.setEstadoSesion(actual.getEstado());
             response.setClvRegistro(registroExistente.get().getClvRegistro());
             return response;
@@ -278,15 +281,17 @@ public class SesionQRService {
         if (ESTADOS_FALLO.contains(estadoProceso)) {
             actual.setEstado(estadoProceso);
             repository.save(actual);
+            notificacionService.crear("SESION_" + estadoProceso,
+                    "Una sesión de dispensado terminó con estado " + estadoProceso + ".");
             response.setSuccess(true);
-            response.setMensaje("Dispensacion cancelada.");
+            response.setMensaje("Dispensación cancelada.");
             response.setEstadoSesion(actual.getEstado());
             return response;
         }
 
         if (!"EN_PROCESO".equals(actual.getEstado())) {
             response.setSuccess(false);
-            response.setMensaje("La sesion no esta en proceso.");
+            response.setMensaje("La sesión no está en proceso.");
             response.setEstadoSesion(actual.getEstado());
             return response;
         }
@@ -302,7 +307,7 @@ public class SesionQRService {
         Dispensador dispensador = dispensadorOpt.get();
         if (!volumenTanqueValido(dispensador)) {
             response.setSuccess(false);
-            response.setMensaje("Volumen del tanque invalido.");
+            response.setMensaje("El volumen del tanque no es válido.");
             return response;
         }
 
@@ -346,7 +351,7 @@ public class SesionQRService {
         repository.save(actual);
 
         response.setSuccess(true);
-        response.setMensaje("Dispensacion finalizada correctamente.");
+        response.setMensaje("Dispensación finalizada correctamente.");
         response.setEstadoSesion(actual.getEstado());
         response.setClvRegistro(registro.getClvRegistro());
         response.setVolumenActual(dispensador.getVolumenActual());
@@ -368,7 +373,7 @@ public class SesionQRService {
 
         if (sesion.isEmpty()) {
             response.setSuccess(false);
-            response.setMensaje("Sesion QR no encontrada.");
+            response.setMensaje("No se encontró la sesión del código QR.");
             return response;
         }
 
@@ -384,7 +389,7 @@ public class SesionQRService {
         repository.save(actual);
 
         response.setSuccess(true);
-        response.setMensaje("Sesion pausada.");
+        response.setMensaje("Sesión pausada.");
         response.setEstado(actual.getEstado());
         return response;
     }
@@ -403,7 +408,7 @@ public class SesionQRService {
 
         if (sesion.isEmpty()) {
             response.setSuccess(false);
-            response.setMensaje("Sesion QR no encontrada.");
+            response.setMensaje("No se encontró la sesión del código QR.");
             return response;
         }
 
@@ -419,7 +424,7 @@ public class SesionQRService {
         repository.save(actual);
 
         response.setSuccess(true);
-        response.setMensaje("Sesion reanudada.");
+        response.setMensaje("Sesión reanudada.");
         response.setEstado(actual.getEstado());
         return response;
     }

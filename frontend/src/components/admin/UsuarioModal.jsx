@@ -90,8 +90,8 @@ function UsuarioModal({
                     <h2 className="text-2xl font-bold">
 
                         {usuarioEditar
-                            ? "Editar Usuario"
-                            : "Nuevo Usuario"}
+                            ? "Editar usuario"
+                            : "Nuevo usuario"}
 
                     </h2>
 
@@ -106,7 +106,7 @@ function UsuarioModal({
                 <div className="space-y-4">
 
                     <div>
-                        <p className="text-gray-500 text-sm">Nombre Usuario:</p>
+                        <p className="text-gray-500 text-sm">Nombre de usuario:</p>
                         <input
                             type="text"
                             name="nombreusu"
@@ -120,7 +120,7 @@ function UsuarioModal({
                     </div>
 
                     <div>
-                        <p className="text-gray-500 text-sm">Apellido Paterno:</p>
+                        <p className="text-gray-500 text-sm">Apellido paterno:</p>
                         <input
                             type="text"
                             name="apepatusu"
@@ -134,7 +134,7 @@ function UsuarioModal({
                     </div>
 
                     <div>
-                        <p className="text-gray-500 text-sm">Apellido Materno:</p>
+                        <p className="text-gray-500 text-sm">Apellido materno:</p>
                         <input
                             type="text"
                             name="apematusu"
@@ -148,7 +148,7 @@ function UsuarioModal({
                     </div>
 
                     <div>
-                        <p className="text-gray-500 text-sm">Matricula Usuario:</p>
+                        <p className="text-gray-500 text-sm">Matrícula del usuario:</p>
                         <input
                             type="text"
                             inputMode="numeric"
@@ -187,7 +187,7 @@ function UsuarioModal({
                     )}
 
 <p className="text-gray-500 text-sm">
-                        Rol Usuario: </p>
+                        Rol del usuario: </p>
                     <select
                         name="clvRol"
                         value={usuario.clvRol}
@@ -206,7 +206,7 @@ function UsuarioModal({
                     </select>
 
 <p className="text-gray-500 text-sm">
-                        Estado Usuario: </p>
+                        Estado del usuario: </p>
                     <select
                         name="estadousu"
                         value={usuario.estadousu}

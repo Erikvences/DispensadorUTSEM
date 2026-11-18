@@ -13,7 +13,15 @@ function HeaderAdmin() {
     return (
         <header className="bg-white rounded-b-3xl shadow-lg px-6 pt-6 pb-8">
 
-            <div className="mt-4">
+            <div className="flex items-center gap-4">
+
+                <img
+                    src="/logo-utsem.png"
+                    alt="Logo UTSEM"
+                    className="h-16 w-16 rounded-full object-cover"
+                />
+
+                <div className="mt-4">
 
                 <p className="text-gray-500 text-sm">
 
@@ -32,6 +40,8 @@ function HeaderAdmin() {
                     Administrador
 
                 </span>
+
+                </div>
 
             </div>
 

@@ -17,6 +17,8 @@ import Completed from "../pages/user/Completed";
 import ChangePassword from "../pages/user/ChangePassword";
 import Historial from "../pages/admin/Historial";
 import ProfileAdmin from "../pages/admin/ProfileAdmin";
+import Alertas from "../pages/admin/Alertas";
+import Landing from "../pages/Landing";
 
 function AppRouter() {
     return (
@@ -25,7 +27,7 @@ function AppRouter() {
 
             <Routes>
 
-                <Route path="/" element={<Navigate to="/login" />} />
+                <Route path="/" element={<Landing />} />
 
                 <Route path="/login" element={<Login />} />
 
@@ -58,6 +60,8 @@ function AppRouter() {
                 <Route path="/admin/historial" element={<Historial/>} />
 
                 <Route path="/admin/profile" element={<ProfileAdmin />} />
+
+                <Route path="/admin/alertas" element={<Alertas />} />
 
             </Routes>
 
