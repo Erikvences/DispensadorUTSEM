@@ -17,6 +17,6 @@
 // =======================
 // Backend
 // =======================
-#define SERVER_URL "https://dispensador-backend-production.up.railway.app"
+#define SERVER_URL "http://192.168.1.6:8080"
 
 #endif

@@ -18,7 +18,13 @@ bool pausarSesionQR(String tokenQR);
 
 bool reanudarSesionQR(String tokenQR);
 
-bool cancelarSesionQR(String tokenQR);
+enum ResultadoCancelacion {
+    CANCELACION_CONFIRMADA,
+    CANCELACION_REINTENTAR,
+    CANCELACION_ERROR
+};
+
+ResultadoCancelacion cancelarSesionQR(String tokenQR, String motivo);
 
 bool actualizarNivelTanque(
     float volumenActual

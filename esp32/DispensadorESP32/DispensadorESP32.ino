@@ -15,7 +15,10 @@ enum Estado {
     ESPERANDO_QR,
     ESPERANDO_BOTELLA,
     DISPENSANDO,
+    VERIFICANDO_SENSOR,
     EN_PAUSA,
+    CANCELACION_PENDIENTE,
+    ERROR_CANCELACION,
     ESPERANDO_RETIRO
 
 };
@@ -24,15 +27,23 @@ Estado estado = ESPERANDO_QR;
 
 const unsigned long PULSOS_1L = 5700;
 const unsigned long PULSOS_15L = 7900;
+const unsigned long TIEMPO_MAXIMO_ESPERA_BOTELLA = 30000; // 30 segundos en ms
 const unsigned long TIEMPO_MAXIMO_PAUSA = 300000; // 5 minutos en ms
+const unsigned long INTERVALO_REINTENTO_CANCELACION = 10000;
+const unsigned long TIEMPO_MAXIMO_VERIFICACION_SENSOR = 5000;
 
 unsigned long tiempoInicio = 0;
 unsigned long tiempoFin = 0;
+unsigned long tiempoInicioEsperaBotella = 0;
 unsigned long tiempoInicioPausa = 0;
+unsigned long tiempoInicioVerificacionSensor = 0;
 
 unsigned long pulsosObjetivo = 0;
 unsigned long pulsosAntesDepausa = 0;
 unsigned int pausasSesion = 0;
+int lecturasBotellaVerificacion = 0;
+unsigned long ultimoIntentoCancelacion = 0;
+String motivoCancelacion;
 
 ValidacionQR sesionActual;
 unsigned long ultimoEnvioNivel = 0;
@@ -44,6 +55,37 @@ unsigned long ultimoStatusFetch = 0;
 const unsigned long TIEMPO_PANTALLA = 5000;
 const unsigned long TIEMPO_FETCH_STATUS = 10000;
 DispensadorStatus dispensadorStatus;
+
+void iniciarCancelacion(String motivo) {
+    motivoCancelacion = motivo;
+    ultimoIntentoCancelacion = millis() - INTERVALO_REINTENTO_CANCELACION;
+    pantallaMensaje("Cancelacion pendiente");
+    estado = CANCELACION_PENDIENTE;
+}
+
+void manejarRetiroBotella() {
+    Serial.println("Botella retirada durante el dispensado. Pausando...");
+    apagarBomba();
+    pausasSesion++;
+    pulsosAntesDepausa = obtenerPulsos();
+
+    if (pausasSesion >= 2) {
+        Serial.println("Segunda retirada. Cancelando la sesión...");
+        iniciarCancelacion("RETIRO_REPETIDO_BOTELLA");
+        return;
+    }
+
+    tiempoInicioPausa = millis();
+    if (!pausarSesionQR(sesionActual.tokenQR)) {
+        Serial.println("No se pudo pausar la sesión en el servidor.");
+        pantallaMensaje("Error del servidor.");
+        delay(2000);
+        estado = ESPERANDO_QR;
+        return;
+    }
+    pantallaMensaje("Pausa");
+    estado = EN_PAUSA;
+}
 
 //========================
 // SETUP
@@ -93,8 +135,12 @@ actualizarSensorNivel();
 
     // El sensor SIEMPRE está activo
     float distancia = obtenerDistancia();
+    bool lecturaValida = distancia >= 2.0 && distancia <= 400.0;
     bool detectada = botellaDetectada(distancia);
 
+    if (estado == DISPENSANDO && (!lecturaValida || !detectada)) {
+        apagarBomba();
+    }
 
     if (millis() - ultimoEnvioNivel >= 3000) {
 
@@ -166,6 +212,7 @@ delay(2000);
 
                     pantallaMensaje("Coloque botella");
 
+                    tiempoInicioEsperaBotella = millis();
                     estado = ESPERANDO_BOTELLA;
 
                 } else {
@@ -190,7 +237,14 @@ delay(2000);
         //========================
         case ESPERANDO_BOTELLA: {
 
-            if (detectada) {
+            if (millis() - tiempoInicioEsperaBotella >= TIEMPO_MAXIMO_ESPERA_BOTELLA) {
+                Serial.println("Tiempo de espera agotado. Cancelando la sesión...");
+
+                iniciarCancelacion("");
+                break;
+            }
+
+            if (lecturaValida && detectada) {
                 pantallaMensaje("Botella detectada.");
 
                 Serial.println("Botella detectada");
@@ -213,39 +267,18 @@ delay(2000);
         //========================
         case DISPENSANDO: {
 
+            if (!lecturaValida) {
+                Serial.println("Lectura inválida; verificando sensor con la bomba apagada.");
+                tiempoInicioVerificacionSensor = millis();
+                lecturasBotellaVerificacion = 0;
+                pantallaMensaje("Verificando sensor");
+                estado = VERIFICANDO_SENSOR;
+                break;
+            }
+
             // Si se quita la botella, pausar
             if (!detectada) {
-                Serial.println("Botella retirada durante el dispensado. Pausando...");
-                apagarBomba();
-                pausasSesion++;
-                pulsosAntesDepausa = obtenerPulsos();
-
-                if (pausasSesion >= 2) {
-                    Serial.println("Segunda retirada. Cancelando la sesión...");
-                    bool cancelada = cancelarSesionQR(sesionActual.tokenQR);
-                    if (!cancelada) {
-                        Serial.println("No se pudo cancelar la sesión en el servidor.");
-                    }
-                    pantallaMensaje("Sesión cancelada.");
-                    delay(2000);
-                    limpiarQR();
-                    mostrandoNivel = false;
-                    ultimoCambioPantalla = millis();
-                    pantallaEsperandoQR();
-                    estado = ESPERANDO_QR;
-                    break;
-                }
-
-                tiempoInicioPausa = millis();
-                if (!pausarSesionQR(sesionActual.tokenQR)) {
-                    Serial.println("No se pudo pausar la sesión en el servidor.");
-                    pantallaMensaje("Error del servidor.");
-                    delay(2000);
-                    estado = ESPERANDO_QR;
-                    break;
-                }
-                pantallaMensaje("Pausa");
-                estado = EN_PAUSA;
+                manejarRetiroBotella();
                 break;
             }
 
@@ -298,6 +331,38 @@ actualizarNivelTanque(
         }
 
         //========================
+        // VERIFICANDO SENSOR
+        //========================
+        case VERIFICANDO_SENSOR: {
+            if (millis() - tiempoInicioVerificacionSensor >= TIEMPO_MAXIMO_VERIFICACION_SENSOR) {
+                Serial.println("Sensor sin confirmación. Cancelación sin incidencia.");
+                iniciarCancelacion("");
+                break;
+            }
+
+            if (lecturaValida && !detectada) {
+                manejarRetiroBotella();
+                break;
+            }
+
+            if (lecturaValida && distancia < DISTANCIA_DETECCION_CM) {
+                lecturasBotellaVerificacion++;
+            } else {
+                lecturasBotellaVerificacion = 0;
+            }
+
+            if (lecturasBotellaVerificacion >= LECTURAS_ESTABLES_BOTELLA) {
+                Serial.println("Sensor recuperado; botella confirmada.");
+                pantallaMensaje("Continuando...");
+                if (obtenerPulsos() < pulsosObjetivo) {
+                    encenderBomba();
+                }
+                estado = DISPENSANDO;
+            }
+            break;
+        }
+
+        //========================
         // EN PAUSA
         //========================
         case EN_PAUSA: {
@@ -305,7 +370,7 @@ actualizarNivelTanque(
             unsigned long tiempoTranscurrido = millis() - tiempoInicioPausa;
 
             // Si se detecta botella de nuevo, reanudar
-            if (detectada) {
+            if (lecturaValida && detectada) {
                 Serial.println("Botella detectada. Reanudando el dispensado...");
                 if (!reanudarSesionQR(sesionActual.tokenQR)) {
                     Serial.println("No se pudo reanudar la sesión en el servidor.");
@@ -323,13 +388,7 @@ actualizarNivelTanque(
             // Si expira el timeout, cancelar
             if (tiempoTranscurrido >= TIEMPO_MAXIMO_PAUSA) {
                 Serial.println("Tiempo de pausa agotado. Cancelando la sesión...");
-                cancelarSesionQR(sesionActual.tokenQR);
-                pantallaMensaje("Sesión cancelada.");
-                delay(2000);
-                mostrandoNivel = false;
-                ultimoCambioPantalla = millis();
-                pantallaEsperandoQR();
-                estado = ESPERANDO_QR;
+                iniciarCancelacion("");
                 break;
             }
 
@@ -337,11 +396,36 @@ actualizarNivelTanque(
         }
 
         //========================
+        // CANCELACION PENDIENTE
+        //========================
+        case CANCELACION_PENDIENTE: {
+            if (millis() - ultimoIntentoCancelacion < INTERVALO_REINTENTO_CANCELACION) break;
+            ultimoIntentoCancelacion = millis();
+            ResultadoCancelacion resultado = cancelarSesionQR(sesionActual.tokenQR, motivoCancelacion);
+            if (resultado == CANCELACION_CONFIRMADA) {
+                pantallaMensaje("Sesion cancelada");
+                delay(2000);
+                limpiarQR();
+                mostrandoNivel = false;
+                ultimoCambioPantalla = millis();
+                pantallaEsperandoQR();
+                estado = ESPERANDO_QR;
+            } else if (resultado == CANCELACION_ERROR) {
+                pantallaMensaje("Error: avise al administrador");
+                estado = ERROR_CANCELACION;
+            }
+            break;
+        }
+
+        case ERROR_CANCELACION:
+            break;
+
+        //========================
         // ESPERANDO RETIRO
         //========================
         case ESPERANDO_RETIRO: {
 
-            if (!detectada) {
+            if (lecturaValida && !detectada) {
 
                 limpiarQR();
 

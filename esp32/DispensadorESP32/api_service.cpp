@@ -279,7 +279,7 @@ bool reanudarSesionQR(String tokenQR) {
   return false;
 }
 
-bool cancelarSesionQR(String tokenQR) {
+ResultadoCancelacion cancelarSesionQR(String tokenQR, String motivo) {
   HTTPClient http;
   String url = String(SERVER_URL) + "/api/sesionqr/finalizar";
   http.begin(url);
@@ -290,20 +290,33 @@ bool cancelarSesionQR(String tokenQR) {
     "\"litrosReales\":0,"
     "\"tiempoDispensacion\":0,"
     "\"pulsosSensor\":0,"
-    "\"estado\":\"CANCELADA\""
+    "\"estado\":\"CANCELADA\"" +
+    (motivo.length() > 0 ? ",\"motivo\":\"" + motivo + "\"" : "") +
     "}";
-  Serial.print("Cancelando sesión: ");
-  Serial.println(body);
   int codigo = http.POST(body);
-  String respuesta = http.getString();
-  Serial.println(respuesta);
-  if (codigo == 200) {
-    Serial.println("Sesión cancelada.");
-    http.end();
-    return true;
-  }
-  Serial.print("Error al cancelar la sesión: ");
+  Serial.print("Código HTTP de cancelación: ");
   Serial.println(codigo);
+  String respuesta = codigo > 0 ? http.getString() : "";
   http.end();
-  return false;
+  if (codigo == 200) {
+    DynamicJsonDocument doc(512);
+    DeserializationError error = deserializeJson(doc, respuesta);
+    if (error || !doc["success"].is<bool>()) {
+      Serial.println("Respuesta de cancelación inválida; se reintentará.");
+      return CANCELACION_REINTENTAR;
+    }
+    if (doc["success"].as<bool>()) {
+      Serial.println("Cancelación confirmada por el servidor.");
+      return CANCELACION_CONFIRMADA;
+    }
+    Serial.println("El servidor rechazó la cancelación.");
+    return CANCELACION_ERROR;
+  }
+  if (codigo <= 0 || codigo == 408 || codigo == 429 || codigo >= 500) {
+    Serial.println("Cancelación pendiente; se reintentará.");
+    return CANCELACION_REINTENTAR;
+  }
+  Serial.println("Cancelación rechazada; requiere revisión.");
+  if (respuesta.length() > 0) Serial.println(respuesta);
+  return CANCELACION_ERROR;
 }

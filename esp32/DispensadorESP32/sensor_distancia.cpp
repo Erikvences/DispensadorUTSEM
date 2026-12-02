@@ -45,7 +45,7 @@ float obtenerDistancia() {
     }
 
     if (lecturasValidas == 0) {
-        return 999.0;
+        return -1.0;
     }
 
     return suma / lecturasValidas;
@@ -57,13 +57,19 @@ bool botellaDetectada(float distancia) {
     static int contadorDeteccion = 0;
     static int contadorRetiro = 0;
 
+    if (!(distancia >= 2.0 && distancia <= 400.0)) {
+        contadorDeteccion = 0;
+        contadorRetiro = 0;
+        return detectada;
+    }
+
     if (!detectada) {
 
-        if (distancia < 15.0) {
+        if (distancia < DISTANCIA_DETECCION_CM) {
 
             contadorDeteccion++;
 
-            if (contadorDeteccion >= 7) {
+            if (contadorDeteccion >= LECTURAS_ESTABLES_BOTELLA) {
                 detectada = true;
                 contadorDeteccion = 0;
             }
@@ -80,7 +86,7 @@ bool botellaDetectada(float distancia) {
 
             contadorRetiro++;
 
-            if (contadorRetiro >= 7) {
+            if (contadorRetiro >= LECTURAS_ESTABLES_BOTELLA) {
                 detectada = false;
                 contadorRetiro = 0;
             }
